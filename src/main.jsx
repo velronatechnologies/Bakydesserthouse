@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, Banknote, CalendarDays, CakeSlice, ChevronRight, Cookie, CreditCard, CupSoda, LayoutGrid, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, Wallet, X } from 'lucide-react';
-import { configurationError, currency, loadData, localDate, money, saveExpense, saveOrder, supabase } from './data';
+import { ArrowRight, Banknote, ChartColumn, CalendarDays, CakeSlice, ChevronRight, Cookie, CreditCard, CupSoda, LayoutGrid, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, Wallet, X } from 'lucide-react';
+import { configurationError, currency, getRole, listStaff, manageStaff, loadData, localDate, money, saveExpense, saveOrder, supabase } from './data';
 import './styles.css';
 
 const views = [
   { name: 'Point of Sale', icon: LayoutGrid },
   { name: 'Orders', icon: Receipt },
   { name: 'Expenses', icon: Wallet },
+  { name: 'Daily Summary', icon: ChartColumn },
 ];
 const categories = { Cookies: Cookie, Cakes: CakeSlice, Brownies: Cookie, Drinks: CupSoda };
 const expenseCategories = ['Ingredients', 'Packaging', 'Transport', 'Utilities', 'Other'];
@@ -36,13 +37,14 @@ function App() {
   const [view, setView] = useState(views[0].name);
   const [demo, setDemo] = useState(!supabase);
   const [session, setSession] = useState(null);
+  const [role, setRole] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [version, retry] = useState(0);
   const [help, setHelp] = useState(false);
   const [today, setToday] = useState(localDate);
-  const canLoad = demo || Boolean(session);
+  const canLoad = demo || Boolean(session && role);
   const dataset = demo ? 'demo' : session?.user.id;
 
   useEffect(() => {
@@ -55,6 +57,13 @@ function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, current) => setSession(current));
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!session || demo) { setRole(null); return; }
+    let live = true;
+    getRole().then(value => { if (live) setRole(value); }, failure => { if (live) setError(errorMessage(failure)); });
+    return () => { live = false; };
+  }, [session, demo]);
 
   useEffect(() => {
     if (!canLoad || configurationError) return;
@@ -99,6 +108,7 @@ function App() {
         <div className="top-actions"><span className="today"><CalendarDays size={16} />{formatDate(today)}</span>
           {demo ? <span className="status"><i />Demo mode</span> : <span className="status"><i />{ready ? 'Connected' : 'Supabase'}</span>}
           {supabase && demo && <button className="outline compact" onClick={() => { setDemo(false); setError(''); }}>Live workspace</button>}
+          {role === 'admin' && !demo && <button className="outline compact" onClick={() => setView('Staff')}>Manage staff</button>}
           {supabase && !demo && session && <button className="icon-button" aria-label="Sign out" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) setNotice(error.message); }}><LogOut size={18} /></button>}
         </div>
       </header>
@@ -111,6 +121,8 @@ function App() {
       : <div hidden={view !== 'Point of Sale'}><Register key={dataset} menu={data.menu} demo={demo} onSaved={onSaved} onMenuProblem={() => setHelp(true)} /></div>}
       {ready && view === 'Orders' && <Ledger type="orders" data={data.orders} today={today} />}
       {ready && view === 'Expenses' && <Ledger type="expenses" data={data.expenses} today={today} demo={demo} onSaved={onSaved} />}
+      {ready && view === 'Staff' && role === 'admin' && <StaffManager />}
+      {ready && view === 'Daily Summary' && <DailySummary orders={data.orders} expenses={data.expenses} today={today} />}
     </div>
     {notice && <div className="toast" role="status">{notice}</div>}
     {help && <Modal title="Menu setup" onClose={() => setHelp(false)}><p>Add active products in the Supabase catalog to take orders.</p></Modal>}
@@ -118,6 +130,7 @@ function App() {
 }
 
 function SignIn({ onDemo }) {
+  const [kind, setKind] = useState('staff');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event) {
@@ -125,23 +138,83 @@ function SignIn({ onDemo }) {
     setBusy(true);
     setError('');
     const form = new FormData(event.currentTarget);
+    const number = String(form.get('number') || '').trim();
+    const email = kind === 'admin'
+      ? String(form.get('email')).trim().toLowerCase()
+      : number + '@staff.bakydesserthouse.com';
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: String(form.get('email')).trim(), password: String(form.get('password')) });
+      if (kind === 'staff' && !/^\d{4,15}$/.test(number)) throw new Error('Enter a staff number of 4 to 15 digits.');
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(form.get('password')) });
       if (error) throw error;
+      const { data: assignedRole, error: roleError } = await supabase.rpc('baky_my_role');
+      if (roleError) throw roleError;
+      if (assignedRole !== kind) {
+        await supabase.auth.signOut();
+        throw new Error('This account does not have ' + kind + ' access.');
+      }
+      if (!data.session) throw new Error('Could not start a session.');
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
       setBusy(false);
     }
   }
-  return <div className="center-panel signin"><span className="brand-icon"><CakeSlice size={24} /></span><h1>Staff sign in</h1><p>Sign in to record sales and expenses in your shop workspace.</p>
-    <form onSubmit={submit}><label>Email<input name="email" type="email" autoComplete="username" required /></label>
+  return <div className="center-panel signin"><span className="brand-icon"><CakeSlice size={24} /></span><h1>Sign in</h1><p>Access your shop workspace.</p>
+    <div className="login-tabs"><button aria-pressed={kind === 'staff'} onClick={() => { setKind('staff'); setError(''); }}>Staff</button><button aria-pressed={kind === 'admin'} onClick={() => { setKind('admin'); setError(''); }}>Admin</button></div>
+    <form onSubmit={submit}>
+      {kind === 'admin' ? <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+        : <label>Staff number<input name="number" type="text" inputMode="numeric" pattern="[0-9]{4,15}" autoComplete="username" required /></label>}
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
     <button className="outline" onClick={onDemo}>Explore demo <ArrowRight size={16} /></button>
   </div>;
+}
+
+function StaffManager() {
+  const [staff, setStaff] = useState([]);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { listStaff().then(setStaff, failure => setError(errorMessage(failure))); }, []);
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const number = String(values.get('number')).trim();
+    setBusy(true);
+    setError('');
+    try {
+      await manageStaff('create', number, String(values.get('password')));
+      setStaff(await listStaff());
+      setNotice('Staff account created');
+      form.reset();
+    } catch (failure) { setError(errorMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  async function deactivate(number) {
+    setBusy(true);
+    setError('');
+    try {
+      await manageStaff('deactivate', number);
+      setStaff(await listStaff());
+      setNotice('Staff account deactivated');
+    } catch (failure) { setError(errorMessage(failure)); }
+    finally { setBusy(false); }
+  }
+  return <main className="ledger"><div className="page-heading"><h1>Manage staff</h1><p>Create staff sign-ins and deactivate access.</p></div>
+    <section className="ledger-table staff-card"><h2>Add staff member</h2><form onSubmit={submit}>
+      <label>Staff number<input name="number" type="text" inputMode="numeric" pattern="[0-9]{4,15}" required /></label>
+      <label>Password<input name="password" type="password" minLength="8" autoComplete="new-password" required /></label>
+      <button className="primary" disabled={busy}>Create staff login</button>
+    </form></section>
+    {error && <p className="error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
+    <section className="ledger-table staff-card"><h2>Staff accounts</h2>
+      {staff.map(person => <div className="detail-row" key={person.user_id}><span>{person.staff_number} · {person.active ? 'Active' : 'Inactive'}</span>
+        {person.active && <button className="outline" disabled={busy} onClick={() => deactivate(person.staff_number)}>Deactivate</button>}</div>)}
+    </section>
+  </main>;
 }
 
 function Register({ menu, demo, onSaved, onMenuProblem }) {
@@ -226,6 +299,32 @@ function Modal({ title, children, onClose }) {
     dialog.current.showModal();
   }, []);
   return <dialog ref={dialog} onCancel={event => { event.preventDefault(); onClose(); }} aria-labelledby="dialog-title"><header><h2 id="dialog-title">{title}</h2><button className="icon-button" onClick={onClose} aria-label="Close"><X size={20} /></button></header>{children}</dialog>;
+}
+
+function DailySummary({ orders, expenses, today }) {
+  const [date, setDate] = useState(today);
+  const dailyOrders = orders.filter(order => order.sale_date === date);
+  const dailyExpenses = expenses.filter(expense => expense.expense_date === date);
+  const sales = dailyOrders.reduce((sum, order) => sum + order.total, 0);
+  const cost = dailyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+  return <main className="ledger">
+    <div className="page-heading ledger-heading">
+      <div><h1>Daily Summary</h1><p>Review sales and recorded expenses for a business day.</p></div>
+      <input aria-label="Business date" type="date" value={date} onChange={event => setDate(event.target.value || today)} />
+    </div>
+    <div className="summary daily-metrics">
+      <div><span>Sales</span><strong>{money(sales)}</strong><small>{dailyOrders.length} {dailyOrders.length === 1 ? 'order' : 'orders'}</small></div>
+      <div><span>Expenses</span><strong>{money(cost)}</strong><small>{dailyExpenses.length} {dailyExpenses.length === 1 ? 'entry' : 'entries'}</small></div>
+      <div><span>Sales less expenses</span><strong>{money(sales - cost)}</strong></div>
+    </div>
+    <section className="ledger-table" aria-labelledby="payments-heading">
+      <header><h2 id="payments-heading">Sales by payment method</h2></header>
+      {payments.map(({ name }) => <div className="detail-row" key={name}>
+        <span>{name}</span><strong>{money(dailyOrders.filter(order => order.payment === name).reduce((sum, order) => sum + order.total, 0))}</strong>
+      </div>)}
+    </section>
+  </main>;
 }
 
 function Ledger({ type, data, today, demo, onSaved }) {

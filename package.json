@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
     "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
@@ -11,9 +13,12 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "android:sync": "npm run build && cap sync android",
+    "android:build": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "supabase": "^3.7.0"
   }
 }

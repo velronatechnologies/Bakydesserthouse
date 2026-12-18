@@ -4,7 +4,7 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configurationError = Boolean(url) !== Boolean(key);
 export const supabase = url && key ? createClient(url, key) : null;
-const currency = import.meta.env.VITE_CURRENCY || 'USD';
+const currency = import.meta.env.VITE_CURRENCY || 'INR';
 const formatter = new Intl.NumberFormat(undefined, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const money = amount => formatter.format(amount / 100);
 export { currency };
@@ -83,4 +83,23 @@ function saveLocal(collection, record) {
   data[collection].unshift(record);
   localStorage.setItem(storageKey, JSON.stringify(data));
   return record;
+}
+
+export async function getRole() {
+  const { data, error } = await supabase.rpc('baky_my_role');
+  if (error) throw error;
+  return data;
+}
+
+export async function listStaff() {
+  const { data, error } = await supabase.rpc('baky_list_staff');
+  if (error) throw error;
+  return data;
+}
+
+export async function manageStaff(action, staffNumber, password) {
+  const { data, error } = await supabase.functions.invoke('manage-staff', { body: { action, staffNumber, password } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
 }

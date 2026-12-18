@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anek:wght@400;500;600;700;800&display=swap');
 
-:root{font:14px 'DM Sans',system-ui,sans-serif;color:#251d39;background:#f8f7fb;--ink:#251d39;--muted:#716981;--accent:#6942c5;--strong:#6738ce;--line:#ece8f2;--lavender:#f2ebff;--white:#fff;font-synthesis:none}
+:root{font:14px 'Anek',system-ui,sans-serif;color:#251d39;background:#f8f7fb;--ink:#251d39;--muted:#716981;--accent:#6942c5;--strong:#6738ce;--line:#ece8f2;--lavender:#f2ebff;--white:#fff;font-synthesis:none}
 *{box-sizing:border-box}
 body{margin:0}
 button,input,select{font:inherit}
@@ -8,7 +8,7 @@ button{cursor:pointer;color:inherit}
 button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--strong);outline-offset:3px}
 h1,h2,p{margin:0}
-h1,h2,.brand strong,.total strong,.summary strong{font-family:Manrope,'DM Sans',sans-serif}
+h1,h2,.brand strong,.total strong,.summary strong{font-family:'Anek',system-ui,sans-serif}
 h1{font-size:34px;letter-spacing:-1.4px;line-height:1.16;font-weight:800}
 h2{font-size:19px;letter-spacing:-.45px;font-weight:800}
 [hidden]{display:none!important}
@@ -43,7 +43,7 @@ nav button:hover,nav [aria-current]{background:var(--lavender);color:#6237bb}
 .menu-banner{background:#eee6fc;color:#4d2b88;position:relative;overflow:hidden;margin:23px 0 24px;border:1px solid #eaddfb;border-radius:15px;padding:15px 22px 19px;isolation:isolate}
 .menu-banner:after{content:'';border:1px solid #d9c7f3;box-shadow:0 0 0 17px #e8ddfa,0 0 0 18px #decef4;position:absolute;height:160px;width:160px;right:12px;top:-22px;border-radius:50%;z-index:-1}
 .menu-banner div{display:flex;gap:7px;align-items:center;font-size:10px;letter-spacing:1.6px;font-weight:800}
-.menu-banner strong{display:block;font-family:Manrope,sans-serif;font-size:25px;letter-spacing:-.8px;margin-top:5px}
+.menu-banner strong{display:block;font-family:'Anek',sans-serif;font-size:25px;letter-spacing:-.8px;margin-top:5px}
 .banner-cookie{position:absolute;right:25px;top:-11px;transform:rotate(-16deg);color:#b493e6;z-index:-1}
 .menu-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
 .search{display:flex;gap:8px;align-items:center;background:white;border:1px solid var(--line);border-radius:9px;padding:0 11px;color:var(--muted);width:min(245px,62%);min-height:38px}
@@ -131,3 +131,13 @@ dialog::backdrop{background:#241b3e70}
 @media(max-width:990px){.app{grid-template-columns:70px minmax(0,1fr)}.sidebar{padding:20px 11px}.sidebar .brand{padding:0;justify-content:center}.brand div,.sidebar-foot>div,nav p,.nav-arrow{display:none}.sidebar nav button{font-size:0;gap:0;justify-content:center}.sidebar-foot{justify-content:center}}
 @media(max-width:720px){.register{display:block}.order-panel{position:static;height:auto;min-height:420px;border-left:0;border-top:1px solid var(--line)}.mobile-cart{display:flex;position:sticky;bottom:8px;margin:8px auto}.topbar{padding-inline:14px}.today,.crumb>span,.crumb>svg{display:none}.catalog,.ledger{padding-inline:14px}.center-panel{margin:25px 12px}.products{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-banner strong{font-size:20px}}
 @media(max-width:430px){.app{display:block}.sidebar{position:static;height:auto;padding:10px 14px;display:flex;flex-direction:row;justify-content:space-between;align-items:center}.sidebar nav{display:flex;margin:0;gap:3px}.sidebar nav button{font-size:11px;padding:8px 6px;gap:4px}.sidebar nav button svg{width:13px}.sidebar-foot,.crumb{display:none}.top-actions{margin-left:auto}.topbar{min-height:45px}.ledger-heading{align-items:flex-start}.ledger-heading .primary{white-space:nowrap}.banner-cookie{right:-24px;opacity:.5}.menu-banner:after{right:-40px}}
+
+.daily-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.daily-metrics small{display:block;margin-top:5px;color:var(--muted)}
+@media(max-width:430px){.sidebar nav{flex-wrap:wrap;justify-content:flex-end}.sidebar nav button{width:auto}.ledger-heading input[type=date]{width:124px}}
+
+.login-tabs{display:flex;gap:7px;margin:18px 0}
+.login-tabs button{flex:1;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700}
+.login-tabs button[aria-pressed=true]{background:var(--lavender);color:var(--accent)}
+.staff-card{margin-top:20px}
+.staff-card form{margin-top:15px;max-width:380px}
