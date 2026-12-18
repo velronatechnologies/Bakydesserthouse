@@ -103,3 +103,21 @@ export async function manageStaff(action, staffNumber, password) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+
+export async function saveProduct(product) {
+  const { data, error } = await supabase.from('baky_products').upsert(product).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function loadAttendance(date) {
+  const { data, error } = await supabase.from('baky_attendance').select('*').eq('attendance_date', date).order('staff_number');
+  if (error) throw error;
+  return data;
+}
+
+export async function saveAttendance(record) {
+  const { data, error } = await supabase.from('baky_attendance').upsert(record, { onConflict: 'staff_number,attendance_date' }).select().single();
+  if (error) throw error;
+  return data;
+}

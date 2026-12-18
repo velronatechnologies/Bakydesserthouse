@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, Banknote, ChartColumn, CalendarDays, CakeSlice, ChevronRight, Cookie, CreditCard, CupSoda, LayoutGrid, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, Wallet, X } from 'lucide-react';
-import { configurationError, currency, getRole, listStaff, manageStaff, loadData, localDate, money, saveExpense, saveOrder, supabase } from './data';
+import { ArrowRight, Banknote, ChartColumn, CalendarDays, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, LayoutGrid, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, UserCheck, Wallet, X } from 'lucide-react';
+import { configurationError, currency, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
 import './styles.css';
 
 const views = [
@@ -96,6 +96,7 @@ function App() {
       <nav aria-label="Workspace">
         <p>WORKSPACE</p>
         {views.map(({ name, icon: Icon }) => <button key={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}><Icon size={18} />{name}{view === name && <ChevronRight size={15} className="nav-arrow" />}</button>)}
+        {role === 'admin' && !demo && <><button aria-current={view === 'Menu' ? 'page' : undefined} onClick={() => setView('Menu')}><ClipboardList size={18} />Menu</button><button aria-current={view === 'Attendance' ? 'page' : undefined} onClick={() => setView('Attendance')}><UserCheck size={18} />Attendance</button></>}
       </nav>
       <div className="sidebar-foot">
         <span className="avatar">B</span><div><strong>Baky Dessert House</strong><small>{demo ? 'Demo workspace' : 'Shop workspace'}</small></div>
@@ -122,11 +123,34 @@ function App() {
       {ready && view === 'Orders' && <Ledger type="orders" data={data.orders} today={today} />}
       {ready && view === 'Expenses' && <Ledger type="expenses" data={data.expenses} today={today} demo={demo} onSaved={onSaved} />}
       {ready && view === 'Staff' && role === 'admin' && <StaffManager />}
+      {ready && view === 'Menu' && role === 'admin' && <MenuManager menu={data.menu} onSaved={product => { setData(current => ({ ...current, menu: [...current.menu.filter(item => item.id !== product.id), product] })); setNotice('Menu item saved'); }} />}
+      {ready && view === 'Attendance' && role === 'admin' && <AttendanceManager />}
       {ready && view === 'Daily Summary' && <DailySummary orders={data.orders} expenses={data.expenses} today={today} />}
     </div>
     {notice && <div className="toast" role="status">{notice}</div>}
     {help && <Modal title="Menu setup" onClose={() => setHelp(false)}><p>Add active products in the Supabase catalog to take orders.</p></Modal>}
   </div>;
+}
+
+function MenuManager({ menu, onSaved }) {
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  async function submit(event) { event.preventDefault(); setBusy(true); setError(''); const f = new FormData(event.currentTarget); try { onSaved(await saveProduct({ id: String(f.get('id')).trim().toLowerCase().replace(/\\s+/g, '-'), name: String(f.get('name')).trim(), category: String(f.get('category')).trim(), price: Math.round(Number(f.get('price')) * 100), photo: Number(f.get('photo') || 0), position: menu.length + 1, active: true })); event.currentTarget.reset(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); } }
+  return <main className="ledger"><div className="page-heading"><h1>Menu management</h1><p>Only admins can add products and set prices.</p></div><section className="ledger-table staff-card"><form onSubmit={submit}><div className="form-row"><label>Product name<input name="name" required /></label><label>Category<input name="category" placeholder="Cakes, Drinks…" required /></label></div><div className="form-row"><label>Price (₹)<input name="price" type="number" min="1" step="0.01" required /></label><label>Photo tile (0–5)<input name="photo" type="number" min="0" max="5" defaultValue="0" /></label></div><label>Product ID<input name="id" placeholder="strawberry-cake" required /></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>Add menu item</button></form></section></main>;
+}
+
+function AttendanceManager() {
+  const [date, setDate] = useState(localDate); const [staff, setStaff] = useState([]); const [rows, setRows] = useState([]); const [error, setError] = useState('');
+  useEffect(() => { Promise.all([listStaff(), loadAttendance(date)]).then(([people, records]) => { setStaff(people); setRows(records); }, e => setError(errorMessage(e))); }, [date]);
+  const update = (number, field, value) => setRows(current => { const old = current.find(row => row.staff_number === number) || { staff_number: number, attendance_date: date, base_pay: 15000, scheduled_hours: 3.5, late_minutes: 0, closing_minutes: 0, present: true }; return [...current.filter(row => row.staff_number !== number), { ...old, [field]: value }]; });
+  async function save(row) {
+    try {
+      const hours = Number(row.scheduled_hours || 3.5) + Number(row.closing_minutes || 0) / 60 - Number(row.late_minutes || 0) / 60;
+      const salary = Math.max(0, Math.round((150 * hours / 3.5) * 100));
+      const saved = await saveAttendance({ ...row, base_pay: 15000, late_minutes: Number(row.late_minutes || 0), closing_minutes: Number(row.closing_minutes || 0), salary });
+      setRows(current => [...current.filter(item => item.staff_number !== saved.staff_number), saved]);
+    } catch (e) { setError(errorMessage(e)); }
+  }
+  return <main className="ledger"><div className="page-heading ledger-heading"><div><h1>Staff attendance</h1><p>Base pay is ₹150 for 3.5 hours. Late arrival reduces pay and late closing increases it.</p></div><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div><section className="ledger-table"><div className="table-scroll"><table><thead><tr><th>Staff</th><th>Present</th><th>Late (min)</th><th>Closing (min)</th><th>Salary</th><th /></tr></thead><tbody>{staff.map(person => { const row = rows.find(item => item.staff_number === person.staff_number) || { staff_number: person.staff_number, late_minutes: 0, closing_minutes: 0, present: true }; const salary = Math.max(0, Math.round((150 * (3.5 + Number(row.closing_minutes || 0) / 60 - Number(row.late_minutes || 0) / 60) / 3.5) * 100)); return <tr key={person.staff_number}><td>{person.staff_number}</td><td><input type="checkbox" checked={row.present !== false} onChange={e => update(person.staff_number, 'present', e.target.checked)} /></td><td><input className="small-number" type="number" min="0" value={row.late_minutes || 0} onChange={e => update(person.staff_number, 'late_minutes', e.target.value)} /></td><td><input className="small-number" type="number" min="0" value={row.closing_minutes || 0} onChange={e => update(person.staff_number, 'closing_minutes', e.target.value)} /></td><td>{row.present === false ? '₹0.00' : money(salary)}</td><td><button className="outline" onClick={() => save(row)}>Save</button></td></tr>; })}</tbody></table></div></section>{error && <p className="error">{error}</p>}</main>;
 }
 
 function SignIn({ onDemo }) {
