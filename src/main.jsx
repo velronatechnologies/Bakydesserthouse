@@ -147,7 +147,10 @@ function SignIn({ onDemo }) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(form.get('password')) });
       if (error) throw error;
       const { data: assignedRole, error: roleError } = await supabase.rpc('baky_my_role');
-      if (roleError) throw roleError;
+      if (roleError) {
+        if (roleError.code === 'PGRST202') throw new Error('Admin setup is still pending in Supabase. Please apply the admin role migration.');
+        throw roleError;
+      }
       if (assignedRole !== kind) {
         await supabase.auth.signOut();
         throw new Error('This account does not have ' + kind + ' access.');

@@ -141,3 +141,19 @@ dialog::backdrop{background:#241b3e70}
 .login-tabs button[aria-pressed=true]{background:var(--lavender);color:var(--accent)}
 .staff-card{margin-top:20px}
 .staff-card form{margin-top:15px;max-width:380px}
+@media(max-width:600px){
+  .app{display:block;padding-bottom:72px}
+  .sidebar{height:auto;position:static;padding:10px 16px;border-bottom:1px solid var(--line);border-right:0}
+  .sidebar .brand{display:flex;justify-content:flex-start}
+  .sidebar .brand div{display:block}
+  .sidebar nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;justify-content:space-around;flex-wrap:nowrap;gap:0;margin:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+  .sidebar nav button{width:25%;display:flex;flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;line-height:1.1;text-align:center;white-space:normal}
+  .sidebar nav button svg{width:18px;height:18px}
+  .sidebar-foot{display:none}
+  .app:has(.signin) .sidebar nav{display:none}
+  .app:has(.signin){padding-bottom:0}
+  .topbar{min-height:48px}
+  .top-actions{gap:8px}
+  .status{font-size:10px}
+  .center-panel.signin{margin:16px 12px;padding:23px}
+}
