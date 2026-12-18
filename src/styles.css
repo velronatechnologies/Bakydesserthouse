@@ -159,6 +159,13 @@ dialog::backdrop{background:#254d2838}
 }
 
 input,select,button{accent-color:#6aa84f} button:focus:not(:focus-visible){outline:none} button:active{transform:translateY(1px)}
+.launch-screen{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#d0e9b3;animation:launchFade .42s ease 1.02s forwards}
+.launch-logo{width:min(64vw,270px);height:auto;filter:drop-shadow(0 16px 24px rgba(37,77,40,.16));animation:logoEnter .95s cubic-bezier(.2,.8,.2,1) both}
+.launch-label{position:absolute;top:calc(50% + min(32vw,145px));color:#254d28;letter-spacing:.18em;font-size:11px;font-weight:800;opacity:0;animation:labelEnter .45s ease .55s forwards}
+@keyframes logoEnter{0%{opacity:0;transform:scale(.62) rotate(-8deg)}65%{opacity:1;transform:scale(1.06) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes labelEnter{to{opacity:.72;transform:translateY(0)}from{opacity:0;transform:translateY(8px)}}
+@keyframes launchFade{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){.launch-screen,.launch-logo,.launch-label{animation:none}.launch-screen{display:none}}
 .small-number{width:72px;min-height:32px;padding:5px}
 @media(max-width:600px){.top-actions .compact{display:none}.ledger-table{overflow:hidden}.ledger-table table{font-size:12px}.ledger-table th,.ledger-table td{padding:8px 4px}}
 .danger{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid #efc6c6;border-radius:9px;background:#fff5f5;color:#ae4545;font-weight:800}

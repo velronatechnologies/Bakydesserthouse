@@ -34,6 +34,7 @@ function Empty({ icon: Icon, title, children }) {
 }
 
 function App() {
+  const [launching, setLaunching] = useState(true);
   const [view, setView] = useState(views[0].name);
   const [demo, setDemo] = useState(!supabase);
   const [session, setSession] = useState(null);
@@ -46,6 +47,11 @@ function App() {
   const [today, setToday] = useState(localDate);
   const canLoad = demo || Boolean(session && role);
   const dataset = demo ? 'demo' : session?.user.id;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLaunching(false), 1350);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setToday(localDate()), 15000);
@@ -89,6 +95,11 @@ function App() {
   }
 
   const ready = data && data.dataset === dataset && canLoad;
+
+  if (launching) return <div className="launch-screen" role="status" aria-label="Opening Baky Dessert House">
+    <img className="launch-logo" src="/baky-logo.png" alt="Baky Dessert House" />
+    <span className="launch-label">BAKY DESSERT HOUSE</span>
+  </div>;
 
   return <div className="app">
     <aside className="sidebar">
