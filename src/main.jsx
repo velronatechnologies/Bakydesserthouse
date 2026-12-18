@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowRight, Banknote, ChartColumn, CalendarDays, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, LayoutGrid, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, UserCheck, Wallet, X } from 'lucide-react';
-import { configurationError, currency, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
+import { configurationError, currency, clearMenu, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
 import './styles.css';
 
 const views = [
@@ -96,7 +96,7 @@ function App() {
       <nav aria-label="Workspace">
         <p>WORKSPACE</p>
         {views.map(({ name, icon: Icon }) => <button key={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}><Icon size={18} />{name}{view === name && <ChevronRight size={15} className="nav-arrow" />}</button>)}
-        {role === 'admin' && !demo && <><button aria-current={view === 'Menu' ? 'page' : undefined} onClick={() => setView('Menu')}><ClipboardList size={18} />Menu</button><button aria-current={view === 'Attendance' ? 'page' : undefined} onClick={() => setView('Attendance')}><UserCheck size={18} />Attendance</button></>}
+        {role === 'admin' && !demo && <><button aria-current={view === 'Staff' ? 'page' : undefined} onClick={() => setView('Staff')}><UserCheck size={18} />Staff</button><button aria-current={view === 'Menu' ? 'page' : undefined} onClick={() => setView('Menu')}><ClipboardList size={18} />Menu</button><button aria-current={view === 'Attendance' ? 'page' : undefined} onClick={() => setView('Attendance')}><UserCheck size={18} />Attendance</button></>}
       </nav>
       <div className="sidebar-foot">
         <span className="avatar">B</span><div><strong>Baky Dessert House</strong><small>{demo ? 'Demo workspace' : 'Shop workspace'}</small></div>
@@ -109,7 +109,6 @@ function App() {
         <div className="top-actions"><span className="today"><CalendarDays size={16} />{formatDate(today)}</span>
           {demo && <span className="status"><i />Demo mode</span>}
           {supabase && demo && <button className="outline compact" onClick={() => { setDemo(false); setError(''); }}>Live workspace</button>}
-          {role === 'admin' && !demo && <button className="outline compact" onClick={() => setView('Staff')}>Manage staff</button>}
           {supabase && !demo && session && <button className="icon-button" aria-label="Sign out" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) setNotice(error.message); }}><LogOut size={18} /></button>}
         </div>
       </header>
@@ -136,7 +135,8 @@ function MenuManager({ menu, onSaved }) {
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   async function submit(event) { event.preventDefault(); setBusy(true); setError(''); const f = new FormData(event.currentTarget); try { onSaved(await saveProduct({ id: String(f.get('id')).trim().toLowerCase().replace(/\\s+/g, '-'), name: String(f.get('name')).trim(), category: String(f.get('category')).trim(), price: Math.round(Number(f.get('price')) * 100), photo: Number(f.get('photo') || 0), position: menu.length + 1, active: true })); event.currentTarget.reset(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); } }
   const groups = Object.groupBy ? Object.groupBy(menu, item => item.category) : menu.reduce((out, item) => ((out[item.category] ||= []).push(item), out), {});
-  return <main className="ledger"><div className="page-heading"><h1>Menu management</h1><p>Only admins can add products and set prices.</p></div><section className="ledger-table staff-card"><form onSubmit={submit}><div className="form-row"><label>Product name<input name="name" required /></label><label>Category<input name="category" placeholder="Cakes, Drinks…" required /></label></div><div className="form-row"><label>Price (₹)<input name="price" type="number" min="1" step="0.01" required /></label><label>Photo tile (0–5)<input name="photo" type="number" min="0" max="5" defaultValue="0" /></label></div><label>Product ID<input name="id" placeholder="strawberry-cake" required /></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>Add menu item</button></form></section><div className="menu-groups">{Object.entries(groups).map(([category, items]) => <section className="ledger-table" key={category}><h2>{category}</h2>{items.map(item => <div className="detail-row" key={item.id}><span>{item.name}</span><strong>{money(item.price)}</strong></div>)}</section>)}</div></main>;
+  async function clearAll() { if (!window.confirm('Remove every menu item?')) return; setBusy(true); try { await clearMenu(); window.location.reload(); } catch (e) { setError(errorMessage(e)); setBusy(false); } }
+  return <main className="ledger"><div className="page-heading ledger-heading"><div><h1>Menu management</h1><p>Only admins can add products and set prices.</p></div><button className="danger" onClick={clearAll} disabled={busy}>Remove all items</button></div><section className="ledger-table staff-card"><form onSubmit={submit}><div className="form-row"><label>Product name<input name="name" required /></label><label>Category<input name="category" placeholder="Cakes, Drinks…" required /></label></div><div className="form-row"><label>Price (₹)<input name="price" type="number" min="1" step="0.01" required /></label><label>Photo tile (0–5)<input name="photo" type="number" min="0" max="5" defaultValue="0" /></label></div><label>Product ID<input name="id" placeholder="strawberry-cake" required /></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>Add menu item</button></form></section><div className="menu-groups">{Object.entries(groups).map(([category, items]) => <section className="ledger-table" key={category}><h2>{category}</h2>{items.map(item => <div className="detail-row" key={item.id}><span>{item.name}</span><strong>{money(item.price)}</strong></div>)}</section>)}{!menu.length && <section className="ledger-table empty-menu"><strong>No menu items</strong><p>Add your first product above.</p></section>}</div></main>;
 }
 
 function AttendanceManager() {

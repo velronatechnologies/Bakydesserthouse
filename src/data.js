@@ -110,6 +110,10 @@ export async function saveProduct(product) {
   if (error) throw error;
   return data;
 }
+export async function clearMenu() {
+  const { error } = await supabase.rpc('baky_clear_menu');
+  if (error) throw error;
+}
 
 export async function loadAttendance(date) {
   const { data, error } = await supabase.from('baky_attendance').select('*').eq('attendance_date', date).order('staff_number');

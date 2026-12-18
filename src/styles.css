@@ -161,3 +161,9 @@ dialog::backdrop{background:#254d2838}
 input,select,button{accent-color:#6aa84f} button:focus:not(:focus-visible){outline:none} button:active{transform:translateY(1px)}
 .small-number{width:72px;min-height:32px;padding:5px}
 @media(max-width:600px){.top-actions .compact{display:none}.ledger-table{overflow:hidden}.ledger-table table{font-size:12px}.ledger-table th,.ledger-table td{padding:8px 4px}}
+.danger{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid #efc6c6;border-radius:9px;background:#fff5f5;color:#ae4545;font-weight:800}
+.empty-menu{margin-top:15px;color:var(--muted)}
+.menu-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px}
+.split-note{font-size:12px!important;color:var(--muted)!important;margin:4px 0 12px!important}
+@media(min-width:601px){.sidebar{padding-top:16px}.sidebar .brand{padding-bottom:16px;border-bottom:1px solid var(--line)}.topbar{padding-left:20px}.logout-top{margin-left:4px}}
+@media(max-width:600px){.sidebar nav button{width:auto;min-width:17%;font-size:10px}.sidebar nav{justify-content:flex-start;overflow-x:auto}.sidebar .brand-icon{width:36px;height:36px}.topbar{border-top:0}.top-actions .status{display:none}.logout-top{display:grid!important}.ledger-heading{flex-wrap:wrap}}

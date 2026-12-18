@@ -24,4 +24,13 @@ end; $$;
 revoke all on function public.baky_record_order(uuid,text,jsonb,date,jsonb) from public, anon, authenticated;
 grant execute on function public.baky_record_order(uuid,text,jsonb,date,jsonb) to authenticated;
 
+create function public.baky_clear_menu()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not baky_private.is_admin() then raise exception 'Admin access required' using errcode = '42501'; end if;
+  delete from public.baky_products;
+end; $$;
+revoke all on function public.baky_clear_menu() from public, anon, authenticated;
+grant execute on function public.baky_clear_menu() to authenticated;
+
 commit;
