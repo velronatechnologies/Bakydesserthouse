@@ -56,6 +56,7 @@ export async function saveOrder(order, demo = false) {
       method: order.payment,
       cart: order.items.map(({ id, quantity, price }) => ({ id, quantity, price })),
       sale_date: order.sale_date,
+      details: order.payment_details,
     });
     if (error) throw error;
     return data;

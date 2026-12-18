@@ -12,7 +12,7 @@ const views = [
 ];
 const categories = { Cookies: Cookie, Cakes: CakeSlice, Brownies: Cookie, Drinks: CupSoda };
 const expenseCategories = ['Ingredients', 'Packaging', 'Transport', 'Utilities', 'Other'];
-const payments = [{ name: 'Cash', icon: Banknote }, { name: 'Card', icon: CreditCard }, { name: 'Other', icon: Wallet }];
+const payments = [{ name: 'PhonePe', icon: Wallet }, { name: 'Cash', icon: Banknote }, { name: 'Online', icon: CreditCard }, { name: 'Split', icon: Wallet }];
 const id = () => crypto.randomUUID();
 const orderNumber = order => '#' + order.id.slice(0, 8).toUpperCase();
 const addRecord = (records, record) => [record, ...records.filter(item => item.id !== record.id)];
@@ -107,7 +107,7 @@ function App() {
       <header className="topbar">
         <div className="crumb"><span>Workspace</span><ChevronRight size={14} /><strong>{view}</strong></div>
         <div className="top-actions"><span className="today"><CalendarDays size={16} />{formatDate(today)}</span>
-          {demo ? <span className="status"><i />Demo mode</span> : <span className="status"><i />{ready ? 'Connected' : 'Supabase'}</span>}
+          {demo && <span className="status"><i />Demo mode</span>}
           {supabase && demo && <button className="outline compact" onClick={() => { setDemo(false); setError(''); }}>Live workspace</button>}
           {role === 'admin' && !demo && <button className="outline compact" onClick={() => setView('Staff')}>Manage staff</button>}
           {supabase && !demo && session && <button className="icon-button" aria-label="Sign out" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) setNotice(error.message); }}><LogOut size={18} /></button>}
@@ -135,7 +135,8 @@ function App() {
 function MenuManager({ menu, onSaved }) {
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   async function submit(event) { event.preventDefault(); setBusy(true); setError(''); const f = new FormData(event.currentTarget); try { onSaved(await saveProduct({ id: String(f.get('id')).trim().toLowerCase().replace(/\\s+/g, '-'), name: String(f.get('name')).trim(), category: String(f.get('category')).trim(), price: Math.round(Number(f.get('price')) * 100), photo: Number(f.get('photo') || 0), position: menu.length + 1, active: true })); event.currentTarget.reset(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); } }
-  return <main className="ledger"><div className="page-heading"><h1>Menu management</h1><p>Only admins can add products and set prices.</p></div><section className="ledger-table staff-card"><form onSubmit={submit}><div className="form-row"><label>Product name<input name="name" required /></label><label>Category<input name="category" placeholder="Cakes, Drinks…" required /></label></div><div className="form-row"><label>Price (₹)<input name="price" type="number" min="1" step="0.01" required /></label><label>Photo tile (0–5)<input name="photo" type="number" min="0" max="5" defaultValue="0" /></label></div><label>Product ID<input name="id" placeholder="strawberry-cake" required /></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>Add menu item</button></form></section></main>;
+  const groups = Object.groupBy ? Object.groupBy(menu, item => item.category) : menu.reduce((out, item) => ((out[item.category] ||= []).push(item), out), {});
+  return <main className="ledger"><div className="page-heading"><h1>Menu management</h1><p>Only admins can add products and set prices.</p></div><section className="ledger-table staff-card"><form onSubmit={submit}><div className="form-row"><label>Product name<input name="name" required /></label><label>Category<input name="category" placeholder="Cakes, Drinks…" required /></label></div><div className="form-row"><label>Price (₹)<input name="price" type="number" min="1" step="0.01" required /></label><label>Photo tile (0–5)<input name="photo" type="number" min="0" max="5" defaultValue="0" /></label></div><label>Product ID<input name="id" placeholder="strawberry-cake" required /></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>Add menu item</button></form></section><div className="menu-groups">{Object.entries(groups).map(([category, items]) => <section className="ledger-table" key={category}><h2>{category}</h2>{items.map(item => <div className="detail-row" key={item.id}><span>{item.name}</span><strong>{money(item.price)}</strong></div>)}</section>)}</div></main>;
 }
 
 function AttendanceManager() {
@@ -268,7 +269,7 @@ function Register({ menu, demo, onSaved, onMenuProblem }) {
 
   async function checkout() {
     if (!cart.length || saving) return;
-    request.current ??= { id: id(), created_at: new Date().toISOString(), sale_date: localDate(), items: cart, total, payment };
+    request.current ??= { id: id(), created_at: new Date().toISOString(), sale_date: localDate(), items: cart, total, payment, payment_details: payment === 'Split' ? { cash: Math.round(total / 2), online: total - Math.round(total / 2) } : null };
     setSaving(true);
     setError('');
     try {
@@ -295,7 +296,7 @@ function Register({ menu, demo, onSaved, onMenuProblem }) {
         {availableCategories.map(name => { const Icon = categories[name] || LayoutGrid; return <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}><Icon size={16} />{name}</button>; })}
       </div>
       {visible.length ? <div className="products">{visible.map(product => <button className="product" key={product.id} onClick={() => changeQuantity(product, 1)} disabled={locked} aria-label={'Add ' + product.name + ' for ' + money(product.price)}>
-        <Photo product={product} /><div className="product-description"><small>{product.category}</small><strong>{product.name}</strong><div><span>{money(product.price)}</span><span className="add"><Plus size={17} /></span></div></div>
+        <div className="product-description"><small>{product.category}</small><strong>{product.name}</strong><div><span>{money(product.price)}</span><span className="add"><Plus size={17} /></span></div></div>
       </button>)}</div> : <Empty icon={Search} title={menu.length ? 'No matching items' : 'No products yet'}>{menu.length ? 'Try another search or category.' : <button className="outline" onClick={onMenuProblem}>Menu setup</button>}</Empty>}
     </main>
 
@@ -303,7 +304,7 @@ function Register({ menu, demo, onSaved, onMenuProblem }) {
       <div className="order-heading"><span className="order-icon"><ShoppingBag size={20} /></span><div><h2>Current order</h2><p>{count} {count === 1 ? 'item' : 'items'}</p></div>{cart.length > 0 && <button className="text-button" disabled={locked} onClick={() => setCart([])}>Clear</button>}</div>
       <div className="order-items">
         {!cart.length ? <Empty icon={ShoppingBag} title="Your order is empty">Select an item from the menu<br />to add it to this order.</Empty> : cart.map(item => <div className="cart-row" key={item.id}>
-          <Photo product={item} /><div><strong>{item.name}</strong><span>{money(item.price * item.quantity)}</span></div><div className="quantity">
+          <div><strong>{item.name}</strong><span>{money(item.price * item.quantity)}</span></div><div className="quantity">
           <button aria-label={'Remove one ' + item.name} disabled={locked} onClick={() => changeQuantity(item, -1)}><Minus size={13} /></button><span>{item.quantity}</span>
           <button aria-label={'Add one ' + item.name} disabled={locked || item.quantity === 99} onClick={() => changeQuantity(item, 1)}><Plus size={13} /></button>
           </div></div>)}
@@ -311,7 +312,7 @@ function Register({ menu, demo, onSaved, onMenuProblem }) {
       <div className="checkout">
         <div className="total"><strong>Total</strong><strong>{money(total)}</strong></div>
         <p>Payment method</p>
-        <div className="methods">{payments.map(({ name, icon: Icon }) => <button key={name} disabled={locked} aria-pressed={payment === name} onClick={() => setPayment(name)}><Icon size={17} />{name}</button>)}</div>
+        <div className="methods">{payments.map(({ name, icon: Icon }) => <button key={name} disabled={locked} aria-pressed={payment === name} onClick={() => setPayment(name)}><Icon size={17} />{name}</button>)}</div>{payment === 'Split' && <p className="split-note">Split payments are recorded as half Cash and half Online.</p>}
         {error && <div className="error" role="alert">{error}{retrying && " Retry to confirm whether the order was saved."}</div>}
         <button className="primary pay" disabled={!cart.length || saving} onClick={checkout}><span>{saving ? 'Recording…' : retrying ? 'Retry order' : 'Complete order'}</span><ArrowRight size={17} /></button>
       </div>
@@ -368,12 +369,12 @@ function Ledger({ type, data, today, demo, onSaved }) {
     <div className="summary"><div><span>{orders ? 'Daily sales' : 'Daily expenses'}</span><strong>{money(total)}</strong></div><div><span>{orders ? 'Orders recorded' : 'Expenses recorded'}</span><strong>{records.length}</strong></div></div>
     <section className="ledger-table"><header><h2>{orders ? 'Order history' : 'Expense log'}</h2><input aria-label="Business date" type="date" required value={date} onChange={event => setDate(event.target.value)} /></header>
       {records.length ? <div className="table-scroll"><table><thead><tr><th>{orders ? 'Order' : 'Description'}</th><th>{orders ? 'Payment' : 'Category'}</th><th>Amount</th></tr></thead><tbody>{records.map(record => <tr key={record.id}>
-        <td><button className="text-button" onClick={() => setActive(record)}>{orders ? orderNumber(record) : record.description}</button></td><td>{orders ? record.payment : record.category}</td><td>{money(orders ? record.total : record.amount)}</td>
+        <td><button className="text-button" onClick={() => setActive(record)}>{orders ? orderNumber(record) : record.description}</button></td><td>{orders ? record.payment : `${record.category} · ${record.paid_by || 'Dhaarun'}`}</td><td>{money(orders ? record.total : record.amount)}</td>
       </tr>)}</tbody></table></div> : <Empty icon={orders ? Receipt : Wallet} title={'No ' + heading.toLowerCase() + ' for this date'}>{orders ? 'Completed orders will appear here.' : 'Use Add expense to log a shop cost.'}</Empty>}
     </section>
     {creating && <ExpenseForm date={date || today} demo={demo} onClose={() => setCreating(false)} onSave={record => { onSaved('expenses', record); setDate(record.expense_date); setCreating(false); }} />}
     {active && <Modal title={orders ? 'Order ' + orderNumber(active) : active.description} onClose={() => setActive(null)}>
-      <p>{formatDate(orders ? active.sale_date : active.expense_date)} · {orders ? active.payment : active.category}</p>
+      <p>{formatDate(orders ? active.sale_date : active.expense_date)} · {orders ? active.payment : `${active.category} · Paid by ${active.paid_by || 'Dhaarun'}`}</p>
       {orders && active.items.map(item => <div key={item.id} className="detail-row"><span>{item.quantity} × {item.name}</span><strong>{money(item.quantity * item.price)}</strong></div>)}
       <div className="detail-row"><strong>Total</strong><strong>{money(orders ? active.total : active.amount)}</strong></div>
     </Modal>}
@@ -394,7 +395,7 @@ function ExpenseForm({ date, demo, onClose, onSave }) {
     try {
       onSave(await saveExpense({
         id: expenseId.current, description, amount: Math.round(Number(form.get('amount')) * 100),
-        category: form.get('category'), expense_date: form.get('date'),
+        category: form.get('category'), paid_by: form.get('paid_by'), expense_date: form.get('date'),
       }, demo));
     } catch (failure) {
       setError(errorMessage(failure));
@@ -404,7 +405,7 @@ function ExpenseForm({ date, demo, onClose, onSave }) {
   }
   return <Modal title="Add expense" onClose={() => { if (!busy) onClose(); }}><form onSubmit={submit}>
     <label>Description<input name="description" placeholder="e.g. Butter and flour" required maxLength="120" /></label>
-    <label>Category<select name="category">{expenseCategories.map(category => <option key={category}>{category}</option>)}</select></label>
+    <label>Category<select name="category">{expenseCategories.map(category => <option key={category}>{category}</option>)}</select></label><label>Paid by<select name="paid_by"><option>Dhaarun</option><option>Aravinth</option></select></label>
     <div className="form-row"><label>Amount ({currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="1000000" step="0.01" required /></label><label>Date<input name="date" type="date" defaultValue={date} max={localDate()} required /></label></div>
     {error && <p className="error" role="alert">{error}</p>}
     <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save expense'}</button>
