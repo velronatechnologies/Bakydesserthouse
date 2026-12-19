@@ -341,3 +341,18 @@ body,.app{background:#fff}
 .side-links button:hover{background:#e2f1d5}
 .side-links button:last-child{margin-top:14px}
 @media(max-width:600px){.report-actions{width:100%}.report-actions .primary{flex:1}.side-drawer .brand div{display:block}}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand-row .brand{padding-left:0}
+.brand-row .side-trigger{flex:none}
+.side-overlay{justify-content:flex-end}
+.side-drawer{box-shadow:-12px 0 32px #08170830}
+.pay{justify-content:center;min-height:54px;border-radius:999px;background:#254d28;letter-spacing:.2px;font-size:15px}
+.pay:hover:not(:disabled){background:#376b38}
+@media(max-width:600px){
+  .sidebar .brand-row{width:100%}
+  .sidebar .brand-row .brand{display:flex}
+  .sidebar .brand-row .brand div{display:block}
+  .sidebar .brand-row .brand-icon{width:42px;height:42px}
+  .side-trigger{width:42px;height:42px;border-radius:50%}
+  .app:has(.signin) .side-trigger{display:none}
+}

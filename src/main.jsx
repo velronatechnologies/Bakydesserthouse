@@ -1,10 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Capacitor } from '@capacitor/core';
-import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
-import { Share } from '@capacitor/share';
 import { ArrowRight, Banknote, ChartColumn, CalendarDays, CalendarCheck2, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, Download, House, LayoutGrid, ListOrdered, LogOut, Menu as MenuIcon, Minus, Plus, Receipt, Search, ShoppingBag, UsersRound, Wallet, X } from 'lucide-react';
 import { configurationError, currency, clearMenu, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
+import { downloadDailyImage } from './report';
 import './styles.css';
 
 const views = [
@@ -21,21 +19,6 @@ const orderNumber = order => '#' + order.id.slice(0, 8).toUpperCase();
 const addRecord = (records, record) => [record, ...records.filter(item => item.id !== record.id)];
 const errorMessage = error => error?.message || 'Something went wrong. Please try again.';
 const formatDate = date => new Date(date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-const csvCell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
-async function downloadCsv(name, rows) {
-  const content = '\ufeff' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
-  if (Capacitor.isNativePlatform()) {
-    const file = await Filesystem.writeFile({ path: name, data: content, directory: Directory.Cache, encoding: Encoding.UTF8 });
-    await Share.share({ title: 'Baky daily sales report', url: file.uri, dialogTitle: 'Save or share report' });
-    return;
-  }
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
 function Brand() {
   return <div className="brand"><span className="brand-icon"><CakeSlice size={22} /></span><div><strong>Baky</strong><span>DESSERT HOUSE</span></div></div>;
 }
@@ -133,7 +116,7 @@ function App() {
 
   return <div className={'app' + (keyboardOpen ? ' keyboard-open' : '')}>
     <aside className="sidebar">
-      <Brand />
+      <div className="brand-row"><Brand /><button className="icon-button side-trigger" aria-label="Open side menu" onClick={() => setSideOpen(true)}><MenuIcon size={21} /></button></div>
       <nav aria-label="Workspace">
         <p>WORKSPACE</p>
         {views.map(({ name, icon: Icon }) => <button key={name} type="button" aria-label={name} title={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}><Icon size={20} /><span className="nav-label">{name}</span>{view === name && <ChevronRight size={15} className="nav-arrow" />}</button>)}
@@ -145,7 +128,7 @@ function App() {
 
     <div className="workspace">
       <header className="topbar">
-        <div className="topbar-title"><button className="icon-button side-trigger" aria-label="Open side menu" onClick={() => setSideOpen(true)}><MenuIcon size={21} /></button><div className="crumb"><span>Workspace</span><ChevronRight size={14} /><strong>{view}</strong></div></div>
+        <div className="topbar-title"><div className="crumb"><span>Workspace</span><ChevronRight size={14} /><strong>{view}</strong></div></div>
         <div className="top-actions"><span className="today"><CalendarDays size={16} />{formatDate(today)}</span>
           {demo && <span className="status"><i />Demo mode</span>}
           {supabase && demo && <button className="outline compact" onClick={() => { setDemo(false); setError(''); }}>Live workspace</button>}
@@ -333,7 +316,7 @@ function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, on
   const todayExpenses = expenses.filter(expense => expense.expense_date === today).reduce((sum, expense) => sum + expense.amount, 0);
   return <div className="register">
     <main className="catalog">
-      <div className="page-heading pos-intro"><span className="eyebrow">BAKY DESSERT HOUSE</span><h1>Good day, team.</h1><p>Everything you need to run today’s cart.</p></div>
+      <div className="page-heading pos-intro"><span className="eyebrow">BAKY DESSERT HOUSE</span><h1>Good {new Date(today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })}.</h1><p>Everything you need to run today’s cart.</p></div>
       <section className="sales-card" aria-label="Today's sales"><div className="sales-card-top"><span>Today's sales</span><span className="sales-card-date">{formatDate(today)}</span></div><strong>{money(todaySales)}</strong><div className="sales-card-bottom"><span>{todayOrders.length} orders today</span><span>Expenses {money(todayExpenses)}</span></div></section>
       <div className="quick-actions"><button onClick={() => onNavigate('Orders')}><Receipt size={17} /> Orders</button><button onClick={() => onNavigate('Expenses')}><Plus size={17} /> Add expense</button><button onClick={() => onNavigate('Daily Summary')}><ChartColumn size={17} /> Summary</button></div>
       <div className="pos-section-heading"><div><span className="eyebrow">POINT OF SALE</span><h2>Menu</h2></div><span>{menu.length} items</span></div>
@@ -360,7 +343,7 @@ function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, on
         <p>Payment method</p>
         <div className="methods">{payments.map(({ name, icon: Icon }) => <button key={name} disabled={locked} aria-pressed={payment === name} onClick={() => setPayment(name)}><Icon size={17} />{name}</button>)}</div>{payment === 'Split' && <p className="split-note">Split payments are recorded as half Cash and half Online.</p>}
         {error && <div className="error" role="alert">{error}{retrying && " Retry to confirm whether the order was saved."}</div>}
-        <button className="primary pay" disabled={!cart.length || saving} onClick={checkout}><span>{saving ? 'Recording…' : retrying ? 'Retry order' : 'Complete order'}</span><ArrowRight size={17} /></button>
+        <button className="primary pay" disabled={!cart.length || saving} onClick={checkout}>{saving ? 'Recording…' : retrying ? 'Retry order' : 'Complete order'}</button>
       </div>
     </aside>
     {cart.length > 0 && <button className="primary mobile-cart" onClick={() => orderPanel.current?.scrollIntoView({ behavior: 'smooth' })}><ShoppingBag size={18} /> View order · {money(total)}</button>}
@@ -384,18 +367,13 @@ function DailySummary({ orders, expenses, today }) {
   const cost = dailyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   async function downloadReport() {
     setDownloadError('');
-    try { await downloadCsv(`baky-daily-sales-${date}.csv`, [
-      ['Baky Dessert House daily sales report', date],
-      ['Sales (INR)', (sales / 100).toFixed(2)], ['Expenses (INR)', (cost / 100).toFixed(2)], ['Sales less expenses (INR)', ((sales - cost) / 100).toFixed(2)],
-      [], ['Order', 'Payment', 'Items', 'Amount (INR)'],
-      ...dailyOrders.map(order => [orderNumber(order), order.payment, (order.items || []).map(item => `${item.quantity} x ${item.name}`).join('; '), (order.total / 100).toFixed(2)]),
-    ]); } catch (error) { setDownloadError(errorMessage(error)); }
+    try { await downloadDailyImage(date, dailyOrders, dailyExpenses); } catch (error) { setDownloadError(errorMessage(error)); }
   }
 
   return <main className="ledger">
     <div className="page-heading ledger-heading">
       <div><h1>Daily Summary</h1><p>Review sales and recorded expenses for a business day.</p></div>
-      <div className="report-actions"><input aria-label="Business date" type="date" value={date} onChange={event => setDate(event.target.value || today)} /><button className="primary" onClick={downloadReport}><Download size={17} />Download report</button></div>
+      <div className="report-actions"><input aria-label="Business date" type="date" value={date} onChange={event => setDate(event.target.value || today)} /><button className="primary" onClick={downloadReport}><Download size={17} />Download image</button></div>
     </div>
     <div className="summary daily-metrics">
       <div><span>Sales</span><strong>{money(sales)}</strong><small>{dailyOrders.length} {dailyOrders.length === 1 ? 'order' : 'orders'}</small></div>
