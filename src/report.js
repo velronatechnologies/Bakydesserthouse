@@ -78,7 +78,7 @@ export async function downloadDailyImage(date, orders, expenses) {
   if (!expenses.length) { y += 32; text('No expenses recorded.', 46, y, 14, 500, muted); }
   for (const expense of expenses) {
     y += 29;
-    text(`${expense.description || 'Expense'}  •  ${expense.paid_by || '—'}`, 46, y, 13, 500, ink);
+    text(`${expense.description || 'Expense'}  •  ${expense.paid_by === 'Dhaarun' ? 'Dharun' : expense.paid_by || 'Dharun'}`, 46, y, 13, 500, ink);
     text(inr(expense.amount), 752, y, 13, 700, green, 'right');
   }
   rule(height - 70);

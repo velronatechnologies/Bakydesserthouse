@@ -18,6 +18,7 @@ const id = () => crypto.randomUUID();
 const orderNumber = order => '#' + order.id.slice(0, 8).toUpperCase();
 const addRecord = (records, record) => [record, ...records.filter(item => item.id !== record.id)];
 const errorMessage = error => error?.message || 'Something went wrong. Please try again.';
+const paidByName = name => name === 'Dhaarun' ? 'Dharun' : name || 'Dharun';
 const formatDate = date => new Date(date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 function Brand() {
   return <div className="brand"><span className="brand-icon"><CakeSlice size={22} /></span><div><strong>Baky</strong><span>DESSERT HOUSE</span></div></div>;
@@ -435,12 +436,12 @@ function Ledger({ type, data, today, demo, onSaved }) {
     <div className="summary"><div><span>{orders ? 'Daily sales' : 'Daily expenses'}</span><strong>{money(total)}</strong></div><div><span>{orders ? 'Orders recorded' : 'Expenses recorded'}</span><strong>{records.length}</strong></div></div>
     <section className="ledger-table"><header><h2>{orders ? 'Order history' : 'Expense log'}</h2><input aria-label="Business date" type="date" required value={date} onChange={event => setDate(event.target.value)} /></header>
       {records.length ? <div className="table-scroll"><table><thead><tr><th>{orders ? 'Order' : 'Description'}</th><th>{orders ? 'Payment' : 'Category'}</th><th>Amount</th></tr></thead><tbody>{records.map(record => <tr key={record.id}>
-        <td><button className="text-button" onClick={() => setActive(record)}>{orders ? orderNumber(record) : record.description}</button></td><td>{orders ? record.payment : `${record.category} · ${record.paid_by || 'Dhaarun'}`}</td><td>{money(orders ? record.total : record.amount)}</td>
+        <td><button className="text-button" onClick={() => setActive(record)}>{orders ? orderNumber(record) : record.description}</button></td><td>{orders ? record.payment : `${record.category} · ${paidByName(record.paid_by)}`}</td><td>{money(orders ? record.total : record.amount)}</td>
       </tr>)}</tbody></table></div> : <Empty icon={orders ? Receipt : Wallet} title={'No ' + heading.toLowerCase() + ' for this date'}>{orders ? 'Completed orders will appear here.' : 'Use Add expense to log a shop cost.'}</Empty>}
     </section>
     {creating && <ExpenseForm date={date || today} demo={demo} onClose={() => setCreating(false)} onSave={record => { onSaved('expenses', record); setDate(record.expense_date); setCreating(false); }} />}
     {active && <Modal title={orders ? 'Order ' + orderNumber(active) : active.description} onClose={() => setActive(null)}>
-      <p>{formatDate(orders ? active.sale_date : active.expense_date)} · {orders ? active.payment : `${active.category} · Paid by ${active.paid_by || 'Dhaarun'}`}</p>
+      <p>{formatDate(orders ? active.sale_date : active.expense_date)} · {orders ? active.payment : `${active.category} · Paid by ${paidByName(active.paid_by)}`}</p>
       {orders && active.items.map(item => <div key={item.id} className="detail-row"><span>{item.quantity} × {item.name}</span><strong>{money(item.quantity * item.price)}</strong></div>)}
       <div className="detail-row"><strong>Total</strong><strong>{money(orders ? active.total : active.amount)}</strong></div>
     </Modal>}
@@ -471,7 +472,7 @@ function ExpenseForm({ date, demo, onClose, onSave }) {
   }
   return <Modal title="Add expense" onClose={() => { if (!busy) onClose(); }}><form onSubmit={submit}>
     <label>Description<input name="description" placeholder="e.g. Butter and flour" required maxLength="120" /></label>
-    <label>Category<select name="category">{expenseCategories.map(category => <option key={category}>{category}</option>)}</select></label><label>Paid by<select name="paid_by"><option>Dhaarun</option><option>Aravinth</option></select></label>
+    <label>Category<select name="category">{expenseCategories.map(category => <option key={category}>{category}</option>)}</select></label><label>Paid by<select name="paid_by"><option>Dharun</option><option>Aravinth</option></select></label>
     <div className="form-row"><label>Amount ({currency})<input name="amount" type="number" inputMode="decimal" min="0.01" max="1000000" step="0.01" required /></label><label>Date<input name="date" type="date" defaultValue={date} max={localDate()} required /></label></div>
     {error && <p className="error" role="alert">{error}</p>}
     <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save expense'}</button>
