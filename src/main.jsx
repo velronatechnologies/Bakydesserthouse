@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, Banknote, ChartColumn, CalendarDays, CalendarCheck2, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, House, LayoutGrid, ListOrdered, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, UsersRound, Wallet, X } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { ArrowRight, Banknote, ChartColumn, CalendarDays, CalendarCheck2, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, Download, House, LayoutGrid, ListOrdered, LogOut, Menu as MenuIcon, Minus, Plus, Receipt, Search, ShoppingBag, UsersRound, Wallet, X } from 'lucide-react';
 import { configurationError, currency, clearMenu, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
 import './styles.css';
 
@@ -18,6 +21,20 @@ const orderNumber = order => '#' + order.id.slice(0, 8).toUpperCase();
 const addRecord = (records, record) => [record, ...records.filter(item => item.id !== record.id)];
 const errorMessage = error => error?.message || 'Something went wrong. Please try again.';
 const formatDate = date => new Date(date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+const csvCell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+async function downloadCsv(name, rows) {
+  const content = '\ufeff' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  if (Capacitor.isNativePlatform()) {
+    const file = await Filesystem.writeFile({ path: name, data: content, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    await Share.share({ title: 'Baky daily sales report', url: file.uri, dialogTitle: 'Save or share report' });
+    return;
+  }
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 
 function Brand() {
   return <div className="brand"><span className="brand-icon"><CakeSlice size={22} /></span><div><strong>Baky</strong><span>DESSERT HOUSE</span></div></div>;
@@ -35,6 +52,7 @@ function Empty({ icon: Icon, title, children }) {
 
 function App() {
   const [view, setView] = useState(views[0].name);
+  const [sideOpen, setSideOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [demo, setDemo] = useState(!supabase);
   const [session, setSession] = useState(null);
@@ -119,7 +137,6 @@ function App() {
       <nav aria-label="Workspace">
         <p>WORKSPACE</p>
         {views.map(({ name, icon: Icon }) => <button key={name} type="button" aria-label={name} title={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}><Icon size={20} /><span className="nav-label">{name}</span>{view === name && <ChevronRight size={15} className="nav-arrow" />}</button>)}
-        {role === 'admin' && !demo && <><button type="button" aria-label="Staff" title="Staff" aria-current={view === 'Staff' ? 'page' : undefined} onClick={() => setView('Staff')}><UsersRound size={20} /><span className="nav-label">Staff</span></button><button type="button" aria-label="Menu" title="Menu" aria-current={view === 'Menu' ? 'page' : undefined} onClick={() => setView('Menu')}><ClipboardList size={20} /><span className="nav-label">Menu</span></button><button type="button" aria-label="Attendance" title="Attendance" aria-current={view === 'Attendance' ? 'page' : undefined} onClick={() => setView('Attendance')}><CalendarCheck2 size={20} /><span className="nav-label">Attendance</span></button></>}
       </nav>
       <div className="sidebar-foot">
         <span className="avatar">B</span><div><strong>Baky Dessert House</strong><small>{demo ? 'Demo workspace' : 'Shop workspace'}</small></div>
@@ -128,11 +145,10 @@ function App() {
 
     <div className="workspace">
       <header className="topbar">
-        <div className="crumb"><span>Workspace</span><ChevronRight size={14} /><strong>{view}</strong></div>
+        <div className="topbar-title"><button className="icon-button side-trigger" aria-label="Open side menu" onClick={() => setSideOpen(true)}><MenuIcon size={21} /></button><div className="crumb"><span>Workspace</span><ChevronRight size={14} /><strong>{view}</strong></div></div>
         <div className="top-actions"><span className="today"><CalendarDays size={16} />{formatDate(today)}</span>
           {demo && <span className="status"><i />Demo mode</span>}
           {supabase && demo && <button className="outline compact" onClick={() => { setDemo(false); setError(''); }}>Live workspace</button>}
-          {supabase && !demo && session && <button className="icon-button" aria-label="Sign out" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) setNotice(error.message); }}><LogOut size={18} /></button>}
         </div>
       </header>
 
@@ -148,7 +164,9 @@ function App() {
       {ready && view === 'Menu' && role === 'admin' && <MenuManager menu={data.menu} onSaved={product => { setData(current => ({ ...current, menu: [...current.menu.filter(item => item.id !== product.id), product] })); setNotice('Menu item saved'); }} />}
       {ready && view === 'Attendance' && role === 'admin' && <AttendanceManager />}
       {ready && view === 'Daily Summary' && <DailySummary orders={data.orders} expenses={data.expenses} today={today} />}
+      {ready && view === 'Monthly Summary' && role === 'admin' && <MonthlySummary orders={data.orders} expenses={data.expenses} today={today} />}
     </div>
+    {sideOpen && <div className="side-overlay" onClick={() => setSideOpen(false)}><aside className="side-drawer" role="dialog" aria-modal="true" aria-label="Side menu" onClick={event => event.stopPropagation()}><header><Brand /><button className="icon-button" aria-label="Close side menu" onClick={() => setSideOpen(false)}><X size={20} /></button></header><div className="side-links">{role === 'admin' && !demo && <><button onClick={() => { setView('Staff'); setSideOpen(false); }}><UsersRound size={19} />Manage staff</button><button onClick={() => { setView('Menu'); setSideOpen(false); }}><ClipboardList size={19} />Menu management</button><button onClick={() => { setView('Attendance'); setSideOpen(false); }}><CalendarCheck2 size={19} />Staff attendance</button><button onClick={() => { setView('Monthly Summary'); setSideOpen(false); }}><ChartColumn size={19} />Monthly summary</button></>}{supabase && demo && <button onClick={() => { setDemo(false); setSideOpen(false); }}>Live workspace</button>}{supabase && !demo && session && <button onClick={async () => { setSideOpen(false); const { error } = await supabase.auth.signOut(); if (error) setNotice(error.message); else setView('Point of Sale'); }}><LogOut size={19} />Logout</button>}</div></aside></div>}
     {notice && <div className="toast" role="status">{notice}</div>}
     {help && <Modal title="Menu setup" onClose={() => setHelp(false)}><p>Add active products in the Supabase catalog to take orders.</p></Modal>}
   </div>;
@@ -359,21 +377,32 @@ function Modal({ title, children, onClose }) {
 
 function DailySummary({ orders, expenses, today }) {
   const [date, setDate] = useState(today);
+  const [downloadError, setDownloadError] = useState('');
   const dailyOrders = orders.filter(order => order.sale_date === date);
   const dailyExpenses = expenses.filter(expense => expense.expense_date === date);
   const sales = dailyOrders.reduce((sum, order) => sum + order.total, 0);
   const cost = dailyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  async function downloadReport() {
+    setDownloadError('');
+    try { await downloadCsv(`baky-daily-sales-${date}.csv`, [
+      ['Baky Dessert House daily sales report', date],
+      ['Sales (INR)', (sales / 100).toFixed(2)], ['Expenses (INR)', (cost / 100).toFixed(2)], ['Sales less expenses (INR)', ((sales - cost) / 100).toFixed(2)],
+      [], ['Order', 'Payment', 'Items', 'Amount (INR)'],
+      ...dailyOrders.map(order => [orderNumber(order), order.payment, (order.items || []).map(item => `${item.quantity} x ${item.name}`).join('; '), (order.total / 100).toFixed(2)]),
+    ]); } catch (error) { setDownloadError(errorMessage(error)); }
+  }
 
   return <main className="ledger">
     <div className="page-heading ledger-heading">
       <div><h1>Daily Summary</h1><p>Review sales and recorded expenses for a business day.</p></div>
-      <input aria-label="Business date" type="date" value={date} onChange={event => setDate(event.target.value || today)} />
+      <div className="report-actions"><input aria-label="Business date" type="date" value={date} onChange={event => setDate(event.target.value || today)} /><button className="primary" onClick={downloadReport}><Download size={17} />Download report</button></div>
     </div>
     <div className="summary daily-metrics">
       <div><span>Sales</span><strong>{money(sales)}</strong><small>{dailyOrders.length} {dailyOrders.length === 1 ? 'order' : 'orders'}</small></div>
       <div><span>Expenses</span><strong>{money(cost)}</strong><small>{dailyExpenses.length} {dailyExpenses.length === 1 ? 'entry' : 'entries'}</small></div>
       <div><span>Sales less expenses</span><strong>{money(sales - cost)}</strong></div>
     </div>
+    {downloadError && <p className="error" role="alert">{downloadError}</p>}
     <section className="ledger-table" aria-labelledby="payments-heading">
       <header><h2 id="payments-heading">Sales by payment method</h2></header>
       {payments.map(({ name }) => <div className="detail-row" key={name}>
@@ -381,6 +410,16 @@ function DailySummary({ orders, expenses, today }) {
       </div>)}
     </section>
   </main>;
+}
+
+function MonthlySummary({ orders, expenses, today }) {
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const monthlyOrders = orders.filter(order => order.sale_date?.startsWith(month));
+  const monthlyExpenses = expenses.filter(expense => expense.expense_date?.startsWith(month));
+  const sales = monthlyOrders.reduce((sum, order) => sum + order.total, 0);
+  const cost = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const days = [...new Set([...monthlyOrders.map(order => order.sale_date), ...monthlyExpenses.map(expense => expense.expense_date)])].sort().reverse();
+  return <main className="ledger"><div className="page-heading ledger-heading"><div><h1>Monthly Summary</h1><p>Sales, expenses, and daily totals for the selected month.</p></div><input aria-label="Business month" type="month" value={month} onChange={event => setMonth(event.target.value)} /></div><div className="summary daily-metrics"><div><span>Sales</span><strong>{money(sales)}</strong><small>{monthlyOrders.length} orders</small></div><div><span>Expenses</span><strong>{money(cost)}</strong><small>{monthlyExpenses.length} entries</small></div><div><span>Sales less expenses</span><strong>{money(sales - cost)}</strong></div></div><section className="ledger-table"><header><h2>Daily breakdown</h2></header>{days.length ? days.map(date => { const daySales = monthlyOrders.filter(order => order.sale_date === date).reduce((sum, order) => sum + order.total, 0); const dayCost = monthlyExpenses.filter(expense => expense.expense_date === date).reduce((sum, expense) => sum + expense.amount, 0); return <div className="detail-row" key={date}><span>{date}</span><span>Sales {money(daySales)} · Expenses {money(dayCost)}</span><strong>{money(daySales - dayCost)}</strong></div>; }) : <p className="empty-menu">No entries for this month.</p>}</section></main>;
 }
 
 function Ledger({ type, data, today, demo, onSaved }) {

@@ -323,4 +323,21 @@ body,.app{background:#fff}
   .sidebar nav button svg{width:22px;height:22px;flex:none}
   .sidebar nav .nav-label{display:none}
   .sidebar nav [aria-current],.sidebar nav button:hover{background:#91d66e;color:#102b12}
+  .sidebar nav{width:min(284px,calc(100% - 38px));height:68px;max-height:68px;overflow:hidden;scroll-snap-type:none;touch-action:auto}
+  .sidebar nav button{flex:0 0 25%;width:25%;max-width:25%;height:52px;display:grid;place-items:center;align-self:center;scroll-snap-align:none}
+  .sidebar nav button svg{margin:auto}
+  .sidebar nav .nav-arrow{display:none}
+  .app:has(.signin) .side-trigger{display:none}
 }
+.topbar-title{display:flex;align-items:center;gap:13px}
+.side-trigger{width:38px;height:38px;border-radius:12px;background:#f1f6ec;color:#254d28}
+.report-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.report-actions .primary{white-space:nowrap}
+.side-overlay{position:fixed;inset:0;z-index:30;background:#0a1b0a70;display:flex}
+.side-drawer{width:min(310px,85vw);height:100%;background:#fff;padding:22px 18px;box-shadow:12px 0 32px #08170830;display:flex;flex-direction:column}
+.side-drawer header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:19px}
+.side-links{display:grid;gap:7px;margin-top:25px}
+.side-links button{display:flex;align-items:center;gap:13px;text-align:left;border:0;background:#f5f8f1;color:#254d28;border-radius:14px;padding:13px 15px;font-weight:750;min-height:49px}
+.side-links button:hover{background:#e2f1d5}
+.side-links button:last-child{margin-top:14px}
+@media(max-width:600px){.report-actions{width:100%}.report-actions .primary{flex:1}.side-drawer .brand div{display:block}}
