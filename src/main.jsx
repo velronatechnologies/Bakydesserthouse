@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, Banknote, ChartColumn, CalendarDays, CalendarCheck2, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, Download, House, LayoutGrid, ListOrdered, LogOut, Menu as MenuIcon, Minus, Plus, Receipt, Search, ShoppingBag, UsersRound, Wallet, X } from 'lucide-react';
+import { Banknote, ChartColumn, CalendarDays, CalendarCheck2, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, Download, House, LayoutGrid, ListOrdered, LogOut, Menu as MenuIcon, Minus, Plus, Receipt, Search, ShoppingBag, UsersRound, Wallet, X } from 'lucide-react';
 import { configurationError, currency, clearMenu, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
 import { downloadDailyImage } from './report';
 import './styles.css';
@@ -136,7 +136,7 @@ function App() {
       </header>
 
       {configurationError ? <div className="center-panel"><h1>Connection needs setup</h1><p>Set both Supabase values and restart the app.</p></div>
-      : !canLoad ? <SignIn onDemo={() => setDemo(true)} />
+      : !canLoad ? <SignIn />
       : !ready ? <div className="center-panel" role={error ? 'alert' : 'status'}><h1>{error ? 'Couldn’t load the workspace' : 'Loading workspace…'}</h1>
         {error && <><p>{error}</p><button className="primary" onClick={() => retry(version + 1)}>Retry</button>{supabase && !demo && <button className="outline" onClick={() => { setError(''); setDemo(true); }}>Open demo</button>}</>}
       </div>
@@ -178,7 +178,7 @@ function AttendanceManager() {
   return <main className="ledger"><div className="page-heading ledger-heading"><div><h1>Staff attendance</h1><p>Base pay is ₹150 for 3.5 hours. Late arrival reduces pay and late closing increases it.</p></div><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div><section className="ledger-table"><div className="table-scroll"><table><thead><tr><th>Staff</th><th>Present</th><th>Late (min)</th><th>Closing (min)</th><th>Salary</th><th /></tr></thead><tbody>{staff.map(person => { const row = rows.find(item => item.staff_number === person.staff_number) || { staff_number: person.staff_number, late_minutes: 0, closing_minutes: 0, present: true }; const salary = Math.max(0, Math.round((150 * (3.5 + Number(row.closing_minutes || 0) / 60 - Number(row.late_minutes || 0) / 60) / 3.5) * 100)); return <tr key={person.staff_number}><td>{person.staff_number}</td><td><input type="checkbox" checked={row.present !== false} onChange={e => update(person.staff_number, 'present', e.target.checked)} /></td><td><input className="small-number" type="number" min="0" value={row.late_minutes || 0} onChange={e => update(person.staff_number, 'late_minutes', e.target.value)} /></td><td><input className="small-number" type="number" min="0" value={row.closing_minutes || 0} onChange={e => update(person.staff_number, 'closing_minutes', e.target.value)} /></td><td>{row.present === false ? '₹0.00' : money(salary)}</td><td><button className="outline" onClick={() => save(row)}>Save</button></td></tr>; })}</tbody></table></div></section>{error && <p className="error">{error}</p>}</main>;
 }
 
-function SignIn({ onDemo }) {
+function SignIn() {
   const [kind, setKind] = useState('staff');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -220,7 +220,6 @@ function SignIn({ onDemo }) {
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
-    <button className="outline" onClick={onDemo}>Explore demo <ArrowRight size={16} /></button>
   </div>;
 }
 
