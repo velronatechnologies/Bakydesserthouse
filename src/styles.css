@@ -356,3 +356,9 @@ body,.app{background:#fff}
   .side-trigger{width:42px;height:42px;border-radius:50%}
   .app:has(.signin) .side-trigger{display:none}
 }
+.quick-actions{justify-content:center}
+@media(max-width:600px){
+  .quick-actions{display:flex;justify-content:center;gap:6px;overflow:visible;width:100%}
+  .quick-actions button{flex:0 1 auto;min-width:0;padding:9px 8px;gap:5px;font-size:11px}
+  .quick-actions button svg{width:15px;height:15px;flex:none}
+}
