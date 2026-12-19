@@ -362,3 +362,15 @@ body,.app{background:#fff}
   .quick-actions button{flex:0 1 auto;min-width:0;padding:9px 8px;gap:5px;font-size:11px}
   .quick-actions button svg{width:15px;height:15px;flex:none}
 }
+.split-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.split-fields label{display:grid;gap:5px;color:#40583d;font-size:12px;font-weight:800}
+.split-fields input{width:100%;min-width:0;min-height:43px;border:1px solid #d8e7d1;border-radius:11px;padding:9px 11px;color:#254d28;background:#f9fcf7}
+.split-fields small{grid-column:1/-1;color:#a35d32;font-size:11px}
+.split-fields .split-valid{color:#3a7e38}
+.quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;overflow:visible}
+.quick-actions button{width:100%;min-width:0;padding:11px 7px}
+@media(max-width:600px){
+  .quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;overflow:visible}
+  .quick-actions button{width:100%;padding:11px 4px;gap:4px;font-size:11px}
+  .quick-actions button svg{width:15px;height:15px}
+}

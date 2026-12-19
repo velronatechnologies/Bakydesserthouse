@@ -98,8 +98,8 @@ export async function listStaff() {
   return data;
 }
 
-export async function manageStaff(action, staffNumber, password) {
-  const { data, error } = await supabase.functions.invoke('manage-staff', { body: { action, staffNumber, password } });
+export async function manageStaff(action, staffNumber, password, name) {
+  const { data, error } = await supabase.functions.invoke('manage-staff', { body: { action, staffNumber, password, name } });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
   return data;

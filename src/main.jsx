@@ -140,7 +140,7 @@ function App() {
       : !ready ? <div className="center-panel" role={error ? 'alert' : 'status'}><h1>{error ? 'Couldn’t load the workspace' : 'Loading workspace…'}</h1>
         {error && <><p>{error}</p><button className="primary" onClick={() => retry(version + 1)}>Retry</button>{supabase && !demo && <button className="outline" onClick={() => { setError(''); setDemo(true); }}>Open demo</button>}</>}
       </div>
-      : <div hidden={view !== 'Point of Sale'}><Register key={dataset} menu={data.menu} orders={data.orders} expenses={data.expenses} today={today} demo={demo} onSaved={onSaved} onNavigate={setView} onMenuProblem={() => setHelp(true)} /></div>}
+      : <div hidden={view !== 'Point of Sale'}><Register key={dataset} menu={data.menu} orders={data.orders} expenses={data.expenses} today={today} staffName={demo ? 'Team' : role === 'admin' ? 'Admin' : session?.user?.user_metadata?.display_name || session?.user?.email?.split('@')[0] || 'Staff'} demo={demo} onSaved={onSaved} onNavigate={setView} onMenuProblem={() => setHelp(true)} /></div>}
       {ready && view === 'Orders' && <Ledger type="orders" data={data.orders} today={today} />}
       {ready && view === 'Expenses' && <Ledger type="expenses" data={data.expenses} today={today} demo={demo} onSaved={onSaved} />}
       {ready && view === 'Staff' && role === 'admin' && <StaffManager />}
@@ -238,7 +238,7 @@ function StaffManager() {
     setBusy(true);
     setError('');
     try {
-      await manageStaff('create', number, String(values.get('password')));
+      await manageStaff('create', number, String(values.get('password')), String(values.get('name')));
       setStaff(await listStaff());
       setNotice('Staff account created');
       form.reset();
@@ -257,6 +257,7 @@ function StaffManager() {
   }
   return <main className="ledger"><div className="page-heading"><h1>Manage staff</h1><p>Create staff sign-ins and deactivate access.</p></div>
     <section className="ledger-table staff-card"><h2>Add staff member</h2><form onSubmit={submit}>
+      <label>Staff name<input name="name" type="text" maxLength="80" required /></label>
       <label>Staff number<input name="number" type="text" inputMode="numeric" pattern="[0-9]{4,15}" required /></label>
       <label>Password<input name="password" type="password" minLength="8" autoComplete="new-password" required /></label>
       <button className="primary" disabled={busy}>Create staff login</button>
@@ -269,19 +270,34 @@ function StaffManager() {
   </main>;
 }
 
-function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, onMenuProblem }) {
+function Register({ menu, orders, expenses, today, staffName, demo, onSaved, onNavigate, onMenuProblem }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All items');
   const [cart, setCart] = useState([]);
   const [payment, setPayment] = useState('Cash');
+  const [splitCash, setSplitCash] = useState('');
+  const [splitPhonePe, setSplitPhonePe] = useState('');
+  const [checkoutVisible, setCheckoutVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const request = useRef(null);
   const orderPanel = useRef(null);
+  const checkoutPanel = useRef(null);
   const availableCategories = ['All items', ...new Set(menu.map(item => item.category))];
   const visible = menu.filter(item => (category === 'All items' || item.category === category) && item.name.toLowerCase().includes(search.trim().toLowerCase()));
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const validAmount = value => /^\d+(?:\.\d{1,2})?$/.test(value) && Number(value) > 0;
+  const cashCents = Math.round(Number(splitCash) * 100);
+  const phonePeCents = Math.round(Number(splitPhonePe) * 100);
+  const splitValid = validAmount(splitCash) && validAmount(splitPhonePe) && cashCents + phonePeCents === total;
+
+  useEffect(() => {
+    if (!checkoutPanel.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setCheckoutVisible(entry.isIntersecting), { threshold: 0.1 });
+    observer.observe(checkoutPanel.current);
+    return () => observer.disconnect();
+  }, []);
 
   function changeQuantity(product, delta) {
     setCart(items => {
@@ -293,13 +309,16 @@ function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, on
 
   async function checkout() {
     if (!cart.length || saving) return;
-    request.current ??= { id: id(), created_at: new Date().toISOString(), sale_date: localDate(), items: cart, total, payment, payment_details: payment === 'Split' ? { cash: Math.round(total / 2), online: total - Math.round(total / 2) } : null };
+    if (payment === 'Split' && !splitValid && !request.current) { setError('Cash and PhonePe amounts must be greater than zero and equal the order total.'); return; }
+    request.current ??= { id: id(), created_at: new Date().toISOString(), sale_date: localDate(), items: cart, total, payment, payment_details: payment === 'Split' ? { cash: cashCents, online: phonePeCents } : null };
     setSaving(true);
     setError('');
     try {
       const saved = await saveOrder(request.current, demo);
       onSaved('orders', saved);
       setCart([]);
+      setSplitCash('');
+      setSplitPhonePe('');
       request.current = null;
     } catch (failure) {
       if (failure.code === 'P0001' || failure.code === '22023') request.current = null;
@@ -316,7 +335,7 @@ function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, on
   const todayExpenses = expenses.filter(expense => expense.expense_date === today).reduce((sum, expense) => sum + expense.amount, 0);
   return <div className="register">
     <main className="catalog">
-      <div className="page-heading pos-intro"><span className="eyebrow">BAKY DESSERT HOUSE</span><h1>Good {new Date(today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })}.</h1><p>Everything you need to run today’s cart.</p></div>
+      <div className="page-heading pos-intro"><span className="eyebrow">BAKY DESSERT HOUSE</span><h1>Good {new Date(today + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' })}, {staffName}.</h1><p>Everything you need to run today’s cart.</p></div>
       <section className="sales-card" aria-label="Today's sales"><div className="sales-card-top"><span>Today's sales</span><span className="sales-card-date">{formatDate(today)}</span></div><strong>{money(todaySales)}</strong><div className="sales-card-bottom"><span>{todayOrders.length} orders today</span><span>Expenses {money(todayExpenses)}</span></div></section>
       <div className="quick-actions"><button onClick={() => onNavigate('Orders')}><Receipt size={17} /> Orders</button><button onClick={() => onNavigate('Expenses')}><Plus size={17} /> Add expense</button><button onClick={() => onNavigate('Daily Summary')}><ChartColumn size={17} /> Summary</button></div>
       <div className="pos-section-heading"><div><span className="eyebrow">POINT OF SALE</span><h2>Menu</h2></div><span>{menu.length} items</span></div>
@@ -338,15 +357,15 @@ function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, on
           <button aria-label={'Add one ' + item.name} disabled={locked || item.quantity === 99} onClick={() => changeQuantity(item, 1)}><Plus size={13} /></button>
           </div></div>)}
       </div>
-      <div className="checkout">
+      <div className="checkout" ref={checkoutPanel}>
         <div className="total"><strong>Total</strong><strong>{money(total)}</strong></div>
         <p>Payment method</p>
-        <div className="methods">{payments.map(({ name, icon: Icon }) => <button key={name} disabled={locked} aria-pressed={payment === name} onClick={() => setPayment(name)}><Icon size={17} />{name}</button>)}</div>{payment === 'Split' && <p className="split-note">Split payments are recorded as half Cash and half Online.</p>}
+        <div className="methods">{payments.map(({ name, icon: Icon }) => <button key={name} disabled={locked} aria-pressed={payment === name} onClick={() => { setPayment(name); setError(''); }}><Icon size={17} />{name}</button>)}</div>{payment === 'Split' && <div className="split-fields"><label>Cash (₹)<input type="number" inputMode="decimal" min="0.01" step="0.01" value={splitCash} disabled={locked} onChange={event => setSplitCash(event.target.value)} placeholder="0.00" /></label><label>PhonePe (₹)<input type="number" inputMode="decimal" min="0.01" step="0.01" value={splitPhonePe} disabled={locked} onChange={event => setSplitPhonePe(event.target.value)} placeholder="0.00" /></label><small className={splitValid ? 'split-valid' : ''}>{splitValid ? 'Amounts match the total' : `Enter amounts totaling ${money(total)}`}</small></div>}
         {error && <div className="error" role="alert">{error}{retrying && " Retry to confirm whether the order was saved."}</div>}
-        <button className="primary pay" disabled={!cart.length || saving} onClick={checkout}>{saving ? 'Recording…' : retrying ? 'Retry order' : 'Complete order'}</button>
+        <button className="primary pay" disabled={!cart.length || saving || (payment === 'Split' && !splitValid && !retrying)} onClick={checkout}>{saving ? 'Recording…' : retrying ? 'Retry order' : 'Complete order'}</button>
       </div>
     </aside>
-    {cart.length > 0 && <button className="primary mobile-cart" onClick={() => orderPanel.current?.scrollIntoView({ behavior: 'smooth' })}><ShoppingBag size={18} /> View order · {money(total)}</button>}
+    {cart.length > 0 && !checkoutVisible && <button className="primary mobile-cart" onClick={() => checkoutPanel.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}><ShoppingBag size={18} /> View order · {money(total)}</button>}
   </div>;
 }
 

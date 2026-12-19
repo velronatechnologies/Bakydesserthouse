@@ -27,7 +27,7 @@ Deno.serve(async (request) => {
   const { data: role, error: roleError } = await sessionClient.rpc('baky_my_role');
   if (roleError || role !== 'admin') return json({ error: 'Admin access required' }, 403);
 
-  let body: { action?: string; staffNumber?: string; password?: string };
+  let body: { action?: string; staffNumber?: string; password?: string; name?: string };
   try { body = await request.json(); } catch { return json({ error: 'Invalid request' }, 400); }
   const number = body.staffNumber?.trim() || '';
   if (!/^\d{4,15}$/.test(number)) return json({ error: 'Staff number must contain 4 to 15 digits' }, 400);
@@ -37,8 +37,10 @@ Deno.serve(async (request) => {
 
   if (body.action === 'create') {
     if (!body.password || body.password.length < 8) return json({ error: 'Password must have at least 8 characters' }, 400);
+    const name = body.name?.trim() || '';
+    if (!name || name.length > 80) return json({ error: 'Enter a staff name (up to 80 characters)' }, 400);
     const { data: created, error: createError } = await admin.auth.admin.createUser({
-      email, password: body.password, email_confirm: true,
+      email, password: body.password, email_confirm: true, user_metadata: { display_name: name },
     });
     if (createError || !created.user) return json({ error: createError?.message || 'Account creation failed' }, 400);
     const { error: staffError } = await admin.rpc('baky_set_staff', { staff_user_id: created.user.id, staff_number_input: number, staff_active: true });
