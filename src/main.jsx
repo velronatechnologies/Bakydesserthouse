@@ -188,13 +188,13 @@ function SignIn() {
     setError('');
     const form = new FormData(event.currentTarget);
     const number = String(form.get('number') || '').trim();
-    const adminId = String(form.get('adminId') || '').trim().toLowerCase();
+    const adminEmail = String(form.get('email') || '').trim().toLowerCase();
     const email = kind === 'admin'
-      ? 'bakydesserthouse@gmail.com'
+      ? adminEmail
       : number + '@staff.bakydesserthouse.com';
     try {
       if (kind === 'staff' && !/^\d{4,15}$/.test(number)) throw new Error('Enter a staff number of 4 to 15 digits.');
-      if (kind === 'admin' && adminId !== 'bakydesserthouse') throw new Error('Enter the correct admin ID.');
+      if (kind === 'admin' && adminEmail !== 'bakydesserthouse@gmail.com') throw new Error('Enter the admin email address.');
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: String(form.get('password')) });
       if (error) throw error;
       const { data: assignedRole, error: roleError } = await supabase.rpc('baky_my_role');
@@ -216,7 +216,7 @@ function SignIn() {
   return <div className="center-panel signin"><span className="brand-icon"><CakeSlice size={24} /></span><h1>Sign in</h1><p>Access your shop workspace.</p>
     <div className="login-tabs"><button aria-pressed={kind === 'staff'} onClick={() => { setKind('staff'); setError(''); }}>Staff</button><button aria-pressed={kind === 'admin'} onClick={() => { setKind('admin'); setError(''); }}>Admin</button></div>
     <form onSubmit={submit}>
-      {kind === 'admin' ? <label>Admin ID<input name="adminId" type="text" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="bakydesserthouse" required /></label>
+      {kind === 'admin' ? <label>Email<input name="email" type="email" autoComplete="username" autoCapitalize="none" spellCheck="false" placeholder="bakydesserthouse@gmail.com" required /></label>
         : <label>Staff number<input name="number" type="text" inputMode="numeric" pattern="[0-9]{4,15}" autoComplete="username" required /></label>}
       <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
       {error && <p className="error" role="alert">{error}</p>}
