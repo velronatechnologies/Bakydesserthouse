@@ -12,7 +12,7 @@ const views = [
   { name: 'Daily Summary', icon: ChartColumn },
 ];
 const categories = { Cookies: Cookie, Cakes: CakeSlice, Brownies: Cookie, Drinks: CupSoda };
-const expenseCategories = ['Ingredients', 'Packaging', 'Transport', 'Utilities', 'Other'];
+const expenseCategories = ['Fuel', 'Ice cream & Milk', 'Ice Cream', 'Milk', 'Water', 'Oil', 'Viveha'];
 const payments = [{ name: 'PhonePe', icon: Wallet }, { name: 'Cash', icon: Banknote }, { name: 'Online', icon: CreditCard }, { name: 'Split', icon: Wallet }];
 const id = () => crypto.randomUUID();
 const orderNumber = order => '#' + order.id.slice(0, 8).toUpperCase();

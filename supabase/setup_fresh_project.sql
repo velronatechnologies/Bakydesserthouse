@@ -332,3 +332,13 @@ begin;
 delete from public.baky_products;
 commit;
 
+-- 20261219110000_expense_categories.sql
+begin;
+alter table public.baky_expenses
+  drop constraint if exists baky_expenses_category_check;
+alter table public.baky_expenses
+  add constraint baky_expenses_category_check
+  check (category in ('Fuel', 'Ice cream & Milk', 'Ice Cream', 'Milk', 'Water', 'Oil', 'Viveha'))
+  not valid;
+commit;
+
