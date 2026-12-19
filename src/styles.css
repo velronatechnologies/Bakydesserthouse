@@ -318,4 +318,9 @@ body,.app{background:#fff}
   .sidebar nav button{box-sizing:border-box;flex:0 0 20%;width:20%;min-width:0;max-width:20%;scroll-snap-align:start;white-space:normal;overflow-wrap:normal;font-size:9px;line-height:1.05}
   .app.keyboard-open .sidebar nav,.app.keyboard-open .mobile-cart{display:none}
   .app.keyboard-open,.app.keyboard-open .register{padding-bottom:0}
+  .sidebar nav{left:50%;right:auto;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(310px,calc(100% - 38px));height:66px;max-height:66px;padding:7px;background:#111a13;border:1px solid #ffffff22;border-radius:999px;box-shadow:0 12px 30px #0b1d1260}
+  .sidebar nav button{height:50px;border-radius:50%;padding:0;color:#f4f8f2}
+  .sidebar nav button svg{width:22px;height:22px;flex:none}
+  .sidebar nav .nav-label{display:none}
+  .sidebar nav [aria-current],.sidebar nav button:hover{background:#91d66e;color:#102b12}
 }

@@ -1,12 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, Banknote, ChartColumn, CalendarDays, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, LayoutGrid, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, UserCheck, Wallet, X } from 'lucide-react';
+import { ArrowRight, Banknote, ChartColumn, CalendarDays, CalendarCheck2, CakeSlice, ChevronRight, ClipboardList, Cookie, CreditCard, CupSoda, House, LayoutGrid, ListOrdered, LogOut, Minus, Plus, Receipt, Search, ShoppingBag, UsersRound, Wallet, X } from 'lucide-react';
 import { configurationError, currency, clearMenu, getRole, listStaff, manageStaff, loadData, loadAttendance, localDate, money, saveAttendance, saveExpense, saveOrder, saveProduct, supabase } from './data';
 import './styles.css';
 
 const views = [
-  { name: 'Point of Sale', icon: LayoutGrid },
-  { name: 'Orders', icon: Receipt },
+  { name: 'Point of Sale', icon: House },
+  { name: 'Orders', icon: ListOrdered },
   { name: 'Expenses', icon: Wallet },
   { name: 'Daily Summary', icon: ChartColumn },
 ];
@@ -118,8 +118,8 @@ function App() {
       <Brand />
       <nav aria-label="Workspace">
         <p>WORKSPACE</p>
-        {views.map(({ name, icon: Icon }) => <button key={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}><Icon size={18} />{name}{view === name && <ChevronRight size={15} className="nav-arrow" />}</button>)}
-        {role === 'admin' && !demo && <><button aria-current={view === 'Staff' ? 'page' : undefined} onClick={() => setView('Staff')}><UserCheck size={18} />Staff</button><button aria-current={view === 'Menu' ? 'page' : undefined} onClick={() => setView('Menu')}><ClipboardList size={18} />Menu</button><button aria-current={view === 'Attendance' ? 'page' : undefined} onClick={() => setView('Attendance')}><UserCheck size={18} />Attendance</button></>}
+        {views.map(({ name, icon: Icon }) => <button key={name} type="button" aria-label={name} title={name} aria-current={view === name ? 'page' : undefined} onClick={() => setView(name)}><Icon size={20} /><span className="nav-label">{name}</span>{view === name && <ChevronRight size={15} className="nav-arrow" />}</button>)}
+        {role === 'admin' && !demo && <><button type="button" aria-label="Staff" title="Staff" aria-current={view === 'Staff' ? 'page' : undefined} onClick={() => setView('Staff')}><UsersRound size={20} /><span className="nav-label">Staff</span></button><button type="button" aria-label="Menu" title="Menu" aria-current={view === 'Menu' ? 'page' : undefined} onClick={() => setView('Menu')}><ClipboardList size={20} /><span className="nav-label">Menu</span></button><button type="button" aria-label="Attendance" title="Attendance" aria-current={view === 'Attendance' ? 'page' : undefined} onClick={() => setView('Attendance')}><CalendarCheck2 size={20} /><span className="nav-label">Attendance</span></button></>}
       </nav>
       <div className="sidebar-foot">
         <span className="avatar">B</span><div><strong>Baky Dessert House</strong><small>{demo ? 'Demo workspace' : 'Shop workspace'}</small></div>
