@@ -118,7 +118,7 @@ function App() {
       : !ready ? <div className="center-panel" role={error ? 'alert' : 'status'}><h1>{error ? 'Couldn’t load the workspace' : 'Loading workspace…'}</h1>
         {error && <><p>{error}</p><button className="primary" onClick={() => retry(version + 1)}>Retry</button>{supabase && !demo && <button className="outline" onClick={() => { setError(''); setDemo(true); }}>Open demo</button>}</>}
       </div>
-      : <div hidden={view !== 'Point of Sale'}><Register key={dataset} menu={data.menu} demo={demo} onSaved={onSaved} onMenuProblem={() => setHelp(true)} /></div>}
+      : <div hidden={view !== 'Point of Sale'}><Register key={dataset} menu={data.menu} orders={data.orders} expenses={data.expenses} today={today} demo={demo} onSaved={onSaved} onNavigate={setView} onMenuProblem={() => setHelp(true)} /></div>}
       {ready && view === 'Orders' && <Ledger type="orders" data={data.orders} today={today} />}
       {ready && view === 'Expenses' && <Ledger type="expenses" data={data.expenses} today={today} demo={demo} onSaved={onSaved} />}
       {ready && view === 'Staff' && role === 'admin' && <StaffManager />}
@@ -245,7 +245,7 @@ function StaffManager() {
   </main>;
 }
 
-function Register({ menu, demo, onSaved, onMenuProblem }) {
+function Register({ menu, orders, expenses, today, demo, onSaved, onNavigate, onMenuProblem }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All items');
   const [cart, setCart] = useState([]);
@@ -287,10 +287,15 @@ function Register({ menu, demo, onSaved, onMenuProblem }) {
 
   const locked = saving || Boolean(request.current);
   const retrying = Boolean(request.current) && !saving;
+  const todayOrders = orders.filter(order => order.sale_date === today);
+  const todaySales = todayOrders.reduce((sum, order) => sum + order.total, 0);
+  const todayExpenses = expenses.filter(expense => expense.expense_date === today).reduce((sum, expense) => sum + expense.amount, 0);
   return <div className="register">
     <main className="catalog">
-      <div className="page-heading"><h1>Point of Sale</h1><p>Select treats and drinks to start an order.</p></div>
-      <div className="menu-banner"><div><CakeSlice size={18} /><span>BAKY DESSERT HOUSE</span></div><strong>Freshly baked favorites</strong><Cookie className="banner-cookie" size={136} strokeWidth={0.7} /></div>
+      <div className="page-heading pos-intro"><span className="eyebrow">BAKY DESSERT HOUSE</span><h1>Good day, team.</h1><p>Everything you need to run today’s cart.</p></div>
+      <section className="sales-card" aria-label="Today's sales"><div className="sales-card-top"><span>Today's sales</span><span className="sales-card-date">{formatDate(today)}</span></div><strong>{money(todaySales)}</strong><div className="sales-card-bottom"><span>{todayOrders.length} orders today</span><span>Expenses {money(todayExpenses)}</span></div></section>
+      <div className="quick-actions"><button onClick={() => onNavigate('Orders')}><Receipt size={17} /> Orders</button><button onClick={() => onNavigate('Expenses')}><Plus size={17} /> Add expense</button><button onClick={() => onNavigate('Daily Summary')}><ChartColumn size={17} /> Summary</button></div>
+      <div className="pos-section-heading"><div><span className="eyebrow">POINT OF SALE</span><h2>Menu</h2></div><span>{menu.length} items</span></div>
       <div className="menu-heading"><h2>Menu</h2><label className="search"><Search size={17} /><input placeholder="Search menu…" aria-label="Search menu" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
       <div className="filters" aria-label="Menu categories">
         {availableCategories.map(name => { const Icon = categories[name] || LayoutGrid; return <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}><Icon size={16} />{name}</button>; })}

@@ -158,6 +158,66 @@ dialog::backdrop{background:#254d2838}
   .center-panel.signin{margin:16px 12px;padding:23px}
 }
 
+/* POS dashboard */
+:root{--ink:#112b12;--muted:#647163;--line:#e7ecdf;--strong:#1c4b10;--accent:#a8db00;--lavender:#eef5d7;color:var(--ink);background:#fff}
+body,.app{background:#fff}
+.eyebrow{display:block;color:#527e39;font-size:10px;font-weight:800;letter-spacing:1.6px}
+.pos-intro h1{font-size:30px;letter-spacing:-1.2px;margin:4px 0 0}
+.pos-intro p{margin-top:2px}
+.sales-card{position:relative;overflow:hidden;isolation:isolate;background:#b5e400;color:#102d05;border-radius:23px;padding:18px 20px 17px;margin:20px 0 15px;min-height:166px;box-shadow:0 12px 26px #92bc1833}
+.sales-card:after{content:'B';position:absolute;right:-6px;bottom:-86px;font-size:240px;font-weight:800;line-height:1;color:#38620c12;z-index:-1;transform:rotate(-12deg)}
+.sales-card-top,.sales-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sales-card-top{font-weight:800;font-size:13px}
+.sales-card-date{border-radius:99px;background:#ffffff55;padding:5px 9px;font-size:10px;white-space:nowrap}
+.sales-card>strong{display:block;font-size:38px;letter-spacing:-1.5px;line-height:1.1;margin:18px 0 23px}
+.sales-card-bottom{font-size:11px;font-weight:700}
+.quick-actions{display:flex;gap:8px;margin-bottom:29px;overflow-x:auto;scrollbar-width:none}
+.quick-actions button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:#12330b;color:#fff;border-radius:100px;padding:10px 15px;white-space:nowrap;font-weight:700;font-size:12px}
+.quick-actions button:hover{background:#275d19}
+.pos-section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:13px}
+.pos-section-heading h2{font-size:23px;line-height:1.1;margin-top:3px}
+.pos-section-heading>span{color:var(--muted);font-size:11px}
+.menu-heading h2{display:none}
+.menu-heading .search{width:100%;border:1px solid #edf0e8;background:#f6f8f2;box-shadow:none}
+.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 1px 8px}
+.filters button{white-space:nowrap;background:#f2f5eb;box-shadow:none}
+.filters [aria-pressed=true]{background:#12330b;color:#fff}
+.product{background:#f7f8f5;box-shadow:none;border-radius:17px}
+.product-description{padding:15px}
+.product-description small{color:#74836e}
+.product-description strong{font-size:15px}
+.product-description div{color:#12330b}
+.add{background:#b5e400;color:#12330b;border-radius:50%}
+.order-panel,.ledger-table,.summary div{box-shadow:none;border:1px solid #e9eee5}
+.order-panel{background:#fff}
+.primary{background:#12330b;color:#fff;box-shadow:none}
+.primary:hover:not(:disabled){background:#275d19}
+.summary strong,.total strong:last-child{color:#12330b}
+.sidebar nav [aria-current],.sidebar nav button:hover{background:#dff0a8;color:#12330b}
+.topbar{background:#fff}
+@media(max-width:600px){
+  body,.app,.sidebar,.topbar{background:#fff}
+  .app{padding-bottom:86px}
+  .sidebar{padding:13px 18px 2px;border:0}
+  .sidebar .brand-icon{border-radius:50%;background:#b5e400;color:#12330b;box-shadow:none}
+  .brand strong{font-size:20px}
+  .brand div span{font-size:8px;color:#64805a}
+  .topbar{padding:0 18px 8px;min-height:34px}
+  .crumb{display:none}
+  .top-actions{margin-left:auto}
+  .catalog,.ledger{padding:14px 18px 24px}
+  .register{padding:0 0 70px}
+  .sales-card{margin-top:18px}
+  .order-panel{border-radius:22px;margin:17px 14px 0;min-height:360px}
+  .sidebar nav{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;border-radius:25px;background:#12330b;padding:7px;justify-content:space-around;box-shadow:0 9px 25px #12330b38;max-height:72px}
+  .sidebar nav button{min-width:50px;flex:1;font-size:9px;gap:2px;color:#fff;border-radius:20px;padding:7px 3px}
+  .sidebar nav button svg{width:19px;height:19px}
+  .sidebar nav [aria-current],.sidebar nav button:hover{background:#b5e400;color:#12330b}
+  .mobile-cart{bottom:87px;background:#b5e400;color:#12330b}
+  .toast{bottom:96px}
+  .products{gap:10px}
+}
+
 input,select,button{accent-color:#6aa84f} button:focus:not(:focus-visible){outline:none} button:active{transform:translateY(1px)}
 .small-number{width:72px;min-height:32px;padding:5px}
 @media(max-width:600px){.top-actions .compact{display:none}.ledger-table{overflow:hidden}.ledger-table table{font-size:12px}.ledger-table th,.ledger-table td{padding:8px 4px}}
@@ -224,4 +284,33 @@ body{background:#f5f8e8}
   .sidebar nav button{color:#dff1b5;border-radius:14px}
   .sidebar nav button:hover,.sidebar nav [aria-current]{background:#6aa84f;color:#fff}
   .mobile-cart{border-radius:16px}
+}
+
+/* Final mobile dashboard accents use Baky's green palette. */
+body,.app{background:#fff}
+.topbar{background:#fff}
+.sales-card{background:#c9e8ac;color:#254d28}
+.quick-actions button,.primary{background:#254d28}
+.quick-actions button:hover,.primary:hover:not(:disabled){background:#376b38}
+.filters [aria-pressed=true]{background:#254d28;color:#fff}
+.add{background:#c9e8ac;color:#254d28}
+.product{background:#f7faf4;box-shadow:none}
+.order-panel,.ledger-table,.summary div{box-shadow:none;border:1px solid #e9eee5}
+@media(max-width:600px){
+  body,.app,.sidebar,.topbar{background:#fff}
+  .app{padding-bottom:86px}
+  .sidebar{padding:13px 18px 2px}
+  .sidebar .brand-icon{width:42px;height:42px;border-radius:50%;background:#c9e8ac;color:#254d28;box-shadow:none}
+  .topbar{padding:0 18px 8px;min-height:34px}
+  .crumb{display:none}
+  .catalog,.ledger{padding:14px 18px 24px}
+  .register{padding:0 0 70px}
+  .order-panel{border-radius:22px;margin:17px 14px 0;min-height:360px}
+  .sidebar nav{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;border-radius:25px;background:#254d28;padding:7px;justify-content:space-around;box-shadow:0 9px 25px #254d2838;max-height:72px}
+  .sidebar nav button{min-width:50px;flex:1;font-size:9px;gap:2px;color:#fff;border-radius:20px;padding:7px 3px}
+  .sidebar nav button svg{width:19px;height:19px}
+  .sidebar nav [aria-current],.sidebar nav button:hover{background:#c9e8ac;color:#254d28}
+  .mobile-cart{bottom:87px;background:#c9e8ac;color:#254d28}
+  .toast{bottom:96px}
+  .products{gap:10px}
 }
