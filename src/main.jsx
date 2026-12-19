@@ -35,6 +35,7 @@ function Empty({ icon: Icon, title, children }) {
 
 function App() {
   const [view, setView] = useState(views[0].name);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [demo, setDemo] = useState(!supabase);
   const [session, setSession] = useState(null);
   const [role, setRole] = useState(null);
@@ -50,6 +51,28 @@ function App() {
   useEffect(() => {
     const timer = setInterval(() => setToday(localDate()), 15000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    let fullHeight = viewport?.height || window.innerHeight;
+    const editableFocused = () => document.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]');
+    const update = () => {
+      const height = viewport?.height || window.innerHeight;
+      if (!editableFocused() && height > fullHeight) fullHeight = height;
+      setKeyboardOpen(Boolean(editableFocused() && fullHeight - height > 120));
+    };
+    const onFocus = () => window.setTimeout(update, 120);
+    window.addEventListener('focusin', onFocus);
+    window.addEventListener('focusout', update);
+    viewport?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('focusin', onFocus);
+      window.removeEventListener('focusout', update);
+      viewport?.removeEventListener('resize', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   useEffect(() => {
@@ -90,7 +113,7 @@ function App() {
 
   const ready = data && data.dataset === dataset && canLoad;
 
-  return <div className="app">
+  return <div className={'app' + (keyboardOpen ? ' keyboard-open' : '')}>
     <aside className="sidebar">
       <Brand />
       <nav aria-label="Workspace">
