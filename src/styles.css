@@ -167,3 +167,61 @@ input,select,button{accent-color:#6aa84f} button:focus:not(:focus-visible){outli
 .split-note{font-size:12px!important;color:var(--muted)!important;margin:4px 0 12px!important}
 @media(min-width:601px){.sidebar{padding-top:16px}.sidebar .brand{padding-bottom:16px;border-bottom:1px solid var(--line)}.topbar{padding-left:20px}.logout-top{margin-left:4px}}
 @media(max-width:600px){.sidebar nav button{width:auto;min-width:17%;font-size:10px}.sidebar nav{justify-content:flex-start;overflow-x:auto}.sidebar .brand-icon{width:36px;height:36px}.topbar{border-top:0}.top-actions .status{display:none}.logout-top{display:grid!important}.ledger-heading{flex-wrap:wrap}}
+
+/* Rounded, mobile-first visual language inspired by the supplied reference. */
+body{background:#f5f8e8}
+.app{background:#f5f8e8;gap:0}
+.sidebar{background:#fbfcf5;border-right:0;padding:22px 18px}
+.brand-icon{background:var(--strong);border-radius:15px;box-shadow:0 8px 18px #4f8f3a25}
+.topbar{background:#f5f8e8;border-bottom:0;min-height:76px;padding:17px 29px}
+.crumb strong{font-size:18px;letter-spacing:-.3px}
+.register{gap:18px;padding:0 18px 18px;min-height:calc(100dvh - 76px)}
+.catalog,.ledger{padding:22px 20px 34px}
+.page-heading p{font-size:13px}
+.menu-banner{background:var(--strong);border:0;border-radius:22px;color:#fff;padding:20px 22px;margin:19px 0 24px;box-shadow:0 12px 28px #4f8f3a25}
+.menu-banner:after{border-color:#6aa84f;box-shadow:0 0 0 17px #5d9b451f,0 0 0 18px #8bc34a22}
+.menu-banner strong{font-size:28px}
+.menu-heading{margin-bottom:14px}
+.search{border:0;border-radius:16px;min-height:44px;box-shadow:0 5px 16px #4f8f3a12}
+.filters button,.methods button{border:0;border-radius:14px;min-height:38px;background:#fff;box-shadow:0 4px 12px #4f8f3a0d}
+.filters [aria-pressed=true],.methods [aria-pressed=true]{background:#dff1b5;border:0;color:#254d28}
+.products{gap:15px}
+.product{border:0;border-radius:20px;box-shadow:0 8px 22px #4f8f3a12}
+.product:not(:disabled):hover{border:0;box-shadow:0 12px 28px #4f8f3a1f;transform:translateY(-2px)}
+.product-description{padding:14px 14px 15px}
+.product-description strong{font-size:15px}
+.product-description div{font-size:16px;margin-top:7px}
+.add{width:34px;height:34px;border-radius:11px;background:#dff1b5;color:#254d28}
+.order-panel{border:0;border-radius:24px;box-shadow:0 8px 24px #4f8f3a12;overflow:hidden;margin:22px 0 0}
+.order-heading{padding:20px 20px;background:#fff}
+.order-icon,.empty-icon{background:#dff1b5;color:#254d28;border-radius:15px}
+.checkout{padding:20px;border-top:0;background:#fff}
+.total{font-size:20px}
+.total strong:last-child{font-size:27px;color:var(--strong)}
+.methods{gap:9px}
+.methods button{min-height:66px}
+.primary{background:var(--strong);border-radius:15px;min-height:46px;box-shadow:0 7px 16px #4f8f3a26}
+.outline{border-radius:15px;color:var(--strong);background:#fff}
+.ledger{max-width:1160px}
+.summary div,.ledger-table,.center-panel{border:0;border-radius:22px;box-shadow:0 8px 22px #4f8f3a10}
+.summary strong{color:var(--strong)}
+.ledger-table header{padding-bottom:17px}
+.center-panel{background:#fff}
+.login-tabs button{border:0;border-radius:14px;background:#f4f7ed}
+.login-tabs button[aria-pressed=true]{background:#dff1b5;color:#254d28}
+.toast{background:#254d28;border-radius:15px}
+@media(max-width:600px){
+  body{background:#f5f8e8}
+  .app{background:#f5f8e8}
+  .sidebar{background:#f5f8e8;padding:14px 17px 9px}
+  .sidebar .brand-icon{width:42px;height:42px}
+  .topbar{min-height:52px;padding:8px 17px;background:#f5f8e8}
+  .register{display:block;padding:0 0 80px}
+  .catalog,.ledger{padding:15px 17px 26px}
+  .menu-banner{margin-top:16px}
+  .order-panel{margin:18px 0 0;border-radius:24px 24px 0 0;box-shadow:0 -4px 18px #4f8f3a0c}
+  .sidebar nav{background:#254d28;border:0;border-radius:22px 22px 0 0;padding:9px 7px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px #254d2830}
+  .sidebar nav button{color:#dff1b5;border-radius:14px}
+  .sidebar nav button:hover,.sidebar nav [aria-current]{background:#6aa84f;color:#fff}
+  .mobile-cart{border-radius:16px}
+}
