@@ -352,10 +352,11 @@ function Register({ menu, orders, expenses, today, staffName, demo, onSaved, onN
       <div className="order-heading"><span className="order-icon"><ShoppingBag size={20} /></span><div><h2>Current order</h2><p>{count} {count === 1 ? 'item' : 'items'}</p></div>{cart.length > 0 && <button className="text-button" disabled={locked} onClick={() => setCart([])}>Clear</button>}</div>
       <div className="order-items">
         {!cart.length ? <Empty icon={ShoppingBag} title="Your order is empty">Select an item from the menu<br />to add it to this order.</Empty> : cart.map(item => <div className="cart-row" key={item.id}>
-          <div><strong>{item.name}</strong><span>{money(item.price * item.quantity)}</span></div><div className="quantity">
-          <button aria-label={'Remove one ' + item.name} disabled={locked} onClick={() => changeQuantity(item, -1)}><Minus size={13} /></button><span>{item.quantity}</span>
-          <button aria-label={'Add one ' + item.name} disabled={locked || item.quantity === 99} onClick={() => changeQuantity(item, 1)}><Plus size={13} /></button>
-          </div></div>)}
+          <div className="cart-item-name"><strong>{item.name}</strong></div>
+          <div className="cart-actions"><strong className="cart-price">{money(item.price * item.quantity)}</strong><div className="quantity">
+            <button aria-label={'Remove one ' + item.name} disabled={locked} onClick={() => changeQuantity(item, -1)}><Minus size={13} /></button><span>{item.quantity}</span>
+            <button aria-label={'Add one ' + item.name} disabled={locked || item.quantity === 99} onClick={() => changeQuantity(item, 1)}><Plus size={13} /></button>
+          </div></div></div>)}
       </div>
       <div className="checkout" ref={checkoutPanel}>
         <div className="total"><strong>Total</strong><strong>{money(total)}</strong></div>
